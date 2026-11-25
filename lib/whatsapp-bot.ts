@@ -46,6 +46,11 @@ export async function handleWebhookPayload(payload: WebhookPayload) {
       if (!value || !phoneNumberId) continue;
       if (change.field === "messages") {
         for (const message of value.messages ?? []) {
+          if (!message.from) {
+            // Diagnóstico: Meta envió el mensaje sin teléfono; solo se registran los NOMBRES de los campos.
+            console.log(`[whatsapp] mensaje sin from: campos=${Object.keys(message).join(",")} contacto=${Object.keys(value.contacts?.[0] ?? {}).join(",")} perfil=${Object.keys(value.contacts?.[0]?.profile ?? {}).join(",")}`);
+            continue;
+          }
           const name = value.contacts?.find((contact) => contact.wa_id === message.from)?.profile?.name ?? "";
           jobs.push(handleIncoming(phoneNumberId, message, name));
         }
