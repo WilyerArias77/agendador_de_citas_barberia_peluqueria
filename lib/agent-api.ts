@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import type { Booking, Organization, Service } from "@prisma/client";
 import { hasActiveAccess } from "./organization";
 import { prisma } from "./prisma";
-import { verifyAgentToken } from "./whatsapp-cloud";
+import { isWhatsAppUserId, verifyAgentToken } from "./whatsapp-cloud";
 import { dateInZone, formatLongDate, formatTime } from "./time";
 
 // API para integraciones (n8n / agente de WhatsApp). Cada negocio tiene su propia llave.
@@ -45,6 +45,11 @@ export async function authenticateAgent(request: Request): Promise<{ organizatio
   if (!organization) return { response: apiError("Llave de API inválida.", 401) };
   if (!hasActiveAccess(organization)) return { response: apiError("El plan de este negocio está inactivo.", 403) };
   return { organization, customerPhone: null, webSessionId: null };
+}
+
+// Cliente de WhatsApp con nombre de usuario que aún no ha escrito su número: no se puede agendar ni buscar citas.
+export function missingPhoneError(phone: string) {
+  return isWhatsAppUserId(phone) ? apiError("El cliente usa nombre de usuario de WhatsApp y aún no conocemos su número. Pídele que escriba su número de celular (10 dígitos) en el chat y vuelve a intentarlo.", 400) : null;
 }
 
 export function serializeBooking(booking: Booking & { service: Service }, timezone: string) {

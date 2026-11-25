@@ -1,4 +1,4 @@
-import { apiError, apiJson, authenticateAgent, readJson, serializeBooking } from "../../../../lib/agent-api";
+import { apiError, apiJson, authenticateAgent, missingPhoneError, readJson, serializeBooking } from "../../../../lib/agent-api";
 import { createBooking, phonesMatch } from "../../../../lib/booking";
 import { prisma } from "../../../../lib/prisma";
 
@@ -9,6 +9,8 @@ export async function GET(request: Request) {
   if ("response" in auth) return auth.response;
   const { organization } = auth;
   const phone = auth.customerPhone ?? new URL(request.url).searchParams.get("phone") ?? "";
+  const noPhone = missingPhoneError(phone);
+  if (noPhone) return noPhone;
   if (phone.replace(/\D/g, "").length < 7) return apiError("Falta el teléfono del cliente (phone).", 400);
   // Chat web: solo las reservas creadas en esa sesión (el teléfono lo escribe el cliente y no está verificado).
   const upcoming = await prisma.booking.findMany({ where: { organizationId: organization.id, status: "confirmed", startsAt: { gte: new Date() }, ...(auth.webSessionId ? { webSessionId: auth.webSessionId } : {}) }, include: { service: true }, orderBy: { startsAt: "asc" }, take: 200 });
@@ -20,6 +22,8 @@ export async function POST(request: Request) {
   const auth = await authenticateAgent(request);
   if ("response" in auth) return auth.response;
   const { organization } = auth;
+  const noPhone = missingPhoneError(auth.customerPhone ?? "");
+  if (noPhone) return noPhone;
   const body = await readJson(request);
   if (!body) return apiError("El cuerpo debe ser JSON.", 400);
   const result = await createBooking({

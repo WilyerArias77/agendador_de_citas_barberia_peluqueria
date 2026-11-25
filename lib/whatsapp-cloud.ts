@@ -158,11 +158,17 @@ export async function registerPhone(phoneNumberId: string, token: string, pin: s
   await graph(`${phoneNumberId}/register`, { token, method: "POST", body: { messaging_product: "whatsapp", pin } });
 }
 
+// Clientes con nombre de usuario de WhatsApp: Meta no envía su teléfono sino un identificador
+// por negocio (BSUID) con el país como prefijo, p. ej. "CO.1349120865530274".
+export function isWhatsAppUserId(id: string) {
+  return /^[A-Z]{2}\./.test(id);
+}
+
 export async function sendText(phoneNumberId: string, token: string, to: string, body: string) {
   const data = await graph<{ messages?: { id: string }[] }>(`${phoneNumberId}/messages`, {
     token,
     method: "POST",
-    body: { messaging_product: "whatsapp", recipient_type: "individual", to, type: "text", text: { body: body.slice(0, 4096), preview_url: true } }
+    body: { messaging_product: "whatsapp", recipient_type: "individual", ...(isWhatsAppUserId(to) ? { recipient: to } : { to }), type: "text", text: { body: body.slice(0, 4096), preview_url: true } }
   });
   return data.messages?.[0]?.id ?? null;
 }
