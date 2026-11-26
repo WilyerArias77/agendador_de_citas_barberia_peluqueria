@@ -114,7 +114,7 @@ export default async function AdminPaymentsPage() {
               <div className="flex flex-wrap gap-2 text-[12px] font-semibold">
                 <span className="rounded-full border border-[var(--line)] px-3 py-1">{barbers === 1 ? "1 barbero" : `${barbers} barberos`}</span>
                 <span className="rounded-full border border-[var(--accent)] px-3 py-1 text-[var(--accent)]">Perfil {due.tier.profile}</span>
-                <span className="rounded-full border border-[var(--line)] px-3 py-1">{organization.whatsappConnections.length === 1 ? "1 número" : `${organization.whatsappConnections.length} números`} WhatsApp</span>
+                <span className="rounded-full border border-[var(--line)] px-3 py-1">WhatsApp {organization.whatsappConnections.length} de {assistantPaid(organization) ? due.tier.whatsappNumbers : 1}</span>
               </div>
             </div>
 

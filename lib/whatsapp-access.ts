@@ -1,13 +1,14 @@
 import type { Organization, WhatsAppConnection } from "@prisma/client";
+import { licenseTier } from "./billing";
 import { assistantPaid } from "./organization";
 import { prisma } from "./prisma";
 import { decryptSecret, unsubscribeAppFromWaba } from "./whatsapp-cloud";
 
 // Reglas de cuántos números de WhatsApp puede conectar cada negocio al asistente virtual.
-// Prueba gratis: 1 número, y se desconecta solo cuando la prueba termina sin licencia. Asistente pagado: hasta 3.
+// Prueba gratis (o asistente sin pagar): 1 número; se desconecta solo cuando la prueba termina sin licencia.
+// Asistente pagado: según el perfil del negocio (A: 1, B: 2, C: 4).
 
 export const WHATSAPP_NUMBERS_TRIAL = 1;
-export const WHATSAPP_NUMBERS_PAID = 3;
 
 type OrgPlan = Pick<Organization, "subscriptionStatus" | "trialEndsAt">;
 
@@ -21,8 +22,9 @@ export function trialExpired(org: OrgPlan, now = Date.now()) {
 }
 
 // Aplica igual a todos los negocios, incluido el del dueño de la plataforma.
-export function whatsappNumberLimit(org: Pick<Organization, "assistantPaidUntil">) {
-  return isPaidPlan(org) ? WHATSAPP_NUMBERS_PAID : WHATSAPP_NUMBERS_TRIAL;
+// barbers: barberos activos (billableBarbers), que definen el perfil.
+export function whatsappNumberLimit(org: Pick<Organization, "assistantPaidUntil">, barbers: number) {
+  return isPaidPlan(org) ? licenseTier(barbers).whatsappNumbers : WHATSAPP_NUMBERS_TRIAL;
 }
 
 // Últimos 10 dígitos: así "+57 300 123 4567" y "3001234567" cuentan como el mismo número.

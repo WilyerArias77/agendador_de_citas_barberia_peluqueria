@@ -11,10 +11,12 @@ export const NEQUI_NUMBER = "3001284662";
 export const LICENSE_YEARS = 2;
 export const ASSISTANT_PER_BARBER_IN_CENTS = 5_000_000; // $50.000 COP al mes por barbero
 
+// whatsappNumbers: cuántos números puede conectar al asistente pagado. Todos los números del negocio
+// agendan con cualquiera de sus barberos.
 export const LICENSE_TIERS = [
-  { profile: "A", label: "1 barbero", maxBarbers: 1, priceInCents: 30_000_000 },
-  { profile: "B", label: "2 a 3 barberos", maxBarbers: 3, priceInCents: 40_000_000 },
-  { profile: "C", label: "4 o más barberos", maxBarbers: Number.POSITIVE_INFINITY, priceInCents: 50_000_000 }
+  { profile: "A", label: "1 barbero", maxBarbers: 1, priceInCents: 30_000_000, whatsappNumbers: 1 },
+  { profile: "B", label: "2 a 3 barberos", maxBarbers: 3, priceInCents: 40_000_000, whatsappNumbers: 2 },
+  { profile: "C", label: "4 o más barberos", maxBarbers: Number.POSITIVE_INFINITY, priceInCents: 50_000_000, whatsappNumbers: 4 }
 ] as const;
 
 export type ChargeKind = "app" | "assistant";

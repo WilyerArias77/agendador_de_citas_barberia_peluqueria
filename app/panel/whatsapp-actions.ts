@@ -2,6 +2,7 @@
 
 import { randomInt } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { billableBarbers, licenseTier } from "../../lib/billing";
 import { hasAssistantAccess, requireActiveOwner } from "../../lib/organization";
 import { prisma } from "../../lib/prisma";
 import { claimTrialNumber, isPaidPlan, removeConnection, whatsappNumberLimit } from "../../lib/whatsapp-access";
@@ -26,7 +27,8 @@ export async function connectWhatsApp(input: { code: string; wabaId: string; pho
   if (!hasAssistantAccess(organization)) return { error: "Tu asistente virtual no está activo. Activa su mensualidad en “Tu plan” para conectar tu número de WhatsApp." };
   const mode = input.mode === "cloud" ? "cloud" : "coexistence";
   const paid = isPaidPlan(organization);
-  const limit = whatsappNumberLimit(organization);
+  const barbers = await billableBarbers(organization.id);
+  const limit = whatsappNumberLimit(organization, barbers);
 
   try {
     const token = await exchangeSignupCode(input.code);
@@ -38,7 +40,7 @@ export async function connectWhatsApp(input: { code: string; wabaId: string; pho
     const existing = await prisma.whatsAppConnection.findUnique({ where: { phoneNumberId: phone.id } });
     if (existing && existing.organizationId !== organization.id) return { error: "Ese número ya está conectado a otro negocio de la plataforma." };
     if (!existing && (await prisma.whatsAppConnection.count({ where: { organizationId: organization.id } })) >= limit) {
-      return { error: paid ? `Tu asistente permite hasta ${limit} números de WhatsApp. Desconecta uno para conectar otro.` : "En la prueba gratis puedes conectar 1 número de WhatsApp. Paga la mensualidad del asistente para conectar hasta 3." };
+      return { error: paid ? `Tu perfil (perfil ${licenseTier(barbers).profile}) permite ${limit === 1 ? "1 número" : `hasta ${limit} números`} de WhatsApp. Desconecta uno para conectar otro.` : "Sin la mensualidad del asistente puedes conectar 1 número de WhatsApp. Paga el asistente para conectar más según tu perfil (2 a 3 barberos: 2 números; 4 o más: 4)." };
     }
     const info = await getPhoneNumber(phone.id, token);
     const displayPhone = info.display_phone_number ?? phone.display_phone_number ?? "";

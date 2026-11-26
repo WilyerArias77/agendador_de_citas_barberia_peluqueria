@@ -64,7 +64,10 @@ export default async function SubscriptionPage(props: { searchParams: Promise<{ 
     <div id="asistente" className="mt-4 rounded-[10px] border border-[var(--line)] bg-[var(--surface)] p-5">
       <p className="text-[12px] font-semibold uppercase tracking-[.06em] text-[var(--accent)]">2 · Opcional</p>
       <p className="mt-1 font-semibold">Asistente virtual de WhatsApp · mensual</p>
-      <p className="mt-1 text-[13px] text-[var(--ink-muted)]">El Agente de citas responde a tus clientes por WhatsApp y en tu página de reservas las 24 horas: agenda, cambia y cancela citas. {formatMoney(ASSISTANT_PER_BARBER_IN_CENTS)} al mes por barbero.</p>
+      <p className="mt-1 text-[13px] text-[var(--ink-muted)]">El Agente de citas responde a tus clientes por WhatsApp y en tu página de reservas las 24 horas: agenda, cambia y cancela citas con cualquiera de tus barberos. {formatMoney(ASSISTANT_PER_BARBER_IN_CENTS)} al mes por barbero.</p>
+      <table className="mt-3 w-full text-[13px]"><tbody className="divide-y divide-[var(--line)]">
+        {LICENSE_TIERS.map((tier) => <tr key={tier.profile} className={tier.profile === due.tier.profile ? "font-semibold text-[var(--accent)]" : ""}><td className="py-2">Perfil {tier.profile} · {tier.label}</td><td className="py-2 text-right">{tier.whatsappNumbers === 1 ? "1 número de WhatsApp" : `hasta ${tier.whatsappNumbers} números de WhatsApp`}</td></tr>)}
+      </tbody></table>
       <p className="mt-2 text-[13px]">Estado: <span className="font-semibold">{assistantStatus}</span></p>
       <p className="mt-4 flex justify-between gap-3 rounded border border-[var(--accent)] bg-[var(--accent-soft)] p-3 text-[13px] font-semibold"><span>Tu mensualidad · {due.barbers} × {formatMoney(ASSISTANT_PER_BARBER_IN_CENTS)}</span><span className="tabular text-[var(--accent)]">{formatMoney(due.assistantInCents)}</span></p>
     </div>
