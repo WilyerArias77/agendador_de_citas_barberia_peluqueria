@@ -31,7 +31,7 @@ export default function AccessPage() {
       <label className="block text-sm font-medium">Contraseña<input name="password" type="password" autoComplete="current-password" placeholder="••••••••" className={authInputClass} required /></label>
       <p className="text-right text-[13px]"><Link href="/recuperar" className="font-semibold text-[var(--accent)]">¿Olvidaste tu contraseña?</Link></p>
       {error && <p role="alert" className="rounded border border-[var(--danger)]/40 bg-[var(--danger)]/10 p-3 text-sm text-[var(--danger)]">{error}</p>}
-      <button className="h-11 w-full rounded-[10px] bg-[var(--accent)] px-4 text-sm font-semibold text-[var(--on-accent)]" type="submit" disabled={loading}>{loading ? "Entrando…" : "Entrar a mi agenda"}</button>
+      <button className="h-11 w-full rounded-[10px] bg-[var(--accent)] px-4 text-sm font-semibold text-[var(--on-accent)]" type="submit" disabled={loading}>{loading ? "Ingresando…" : "Ingresar a mi Negocio"}</button>
     </form>
     <p className="mt-8 text-center text-[16px] text-[var(--ink-muted)]">¿Aún no tienes cuenta? <Link href="/registro" className="text-[19px] font-extrabold text-[#ff1493]">Prueba gratis 7 días</Link></p>
   </AuthLayout>;

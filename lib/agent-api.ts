@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import type { Booking, Organization, Service } from "@prisma/client";
-import { hasActiveAccess } from "./organization";
+import { hasActiveAccess, hasAssistantAccess } from "./organization";
 import { prisma } from "./prisma";
 import { isWhatsAppUserId, verifyAgentToken } from "./whatsapp-cloud";
 import { dateInZone, formatLongDate, formatTime } from "./time";
@@ -38,7 +38,7 @@ export async function authenticateAgent(request: Request): Promise<{ organizatio
     if (!grant) return { response: apiError("Permiso del asistente inválido o vencido.", 401) };
     const organization = await prisma.organization.findUnique({ where: { id: grant.organizationId } });
     if (!organization) return { response: apiError("Negocio no encontrado.", 401) };
-    if (!hasActiveAccess(organization)) return { response: apiError("El plan de este negocio está inactivo.", 403) };
+    if (!hasAssistantAccess(organization)) return { response: apiError("El asistente virtual de este negocio está inactivo.", 403) };
     return { organization, customerPhone: grant.customerPhone, webSessionId: grant.webSessionId };
   }
   const organization = await prisma.organization.findUnique({ where: { agentApiKeyHash: hashApiKey(key) } });

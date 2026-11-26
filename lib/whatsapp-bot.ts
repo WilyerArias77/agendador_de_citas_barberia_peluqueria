@@ -1,5 +1,5 @@
 import { Prisma, type Organization, type WhatsAppConnection } from "@prisma/client";
-import { hasActiveAccess, publicBookingUrl } from "./organization";
+import { hasAssistantAccess, publicBookingUrl } from "./organization";
 import { prisma } from "./prisma";
 import { isRateLimited } from "./rate-limit";
 import { removeConnection, trialExpired } from "./whatsapp-access";
@@ -112,7 +112,7 @@ async function handleIncoming(phoneNumberId: string, customer: string, message: 
   if (!(await saveMessage(conversation.id, message.id, "in", text || `[${message.type ?? "mensaje"}]`))) return;
   await prisma.whatsAppConnection.update({ where: { id: connection.id }, data: { lastMessageAt: new Date() } });
 
-  if (connection.status !== "active" || !connection.agentEnabled || !hasActiveAccess(connection.organization)) return;
+  if (connection.status !== "active" || !connection.agentEnabled || !hasAssistantAccess(connection.organization)) return;
   if (conversation.botPausedUntil && conversation.botPausedUntil > new Date()) return;
   // Freno contra abuso o bucles: máximo 30 mensajes por cliente cada 10 minutos.
   if (await isRateLimited(`wa:${connection.organizationId}:${customer}`, 30, 600)) return;

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AgentChat } from "../../../../components/agent-chat";
-import { hasActiveAccess } from "../../../../lib/organization";
+import { hasAssistantAccess } from "../../../../lib/organization";
 import { prisma } from "../../../../lib/prisma";
 
 export const dynamic = "force-dynamic";
@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 const VERSION_DATE = "2 de noviembre de 2026";
 
 async function getOrganization(slug: string) {
-  return prisma.organization.findUnique({ where: { slug }, select: { name: true, slug: true, address: true, phone: true, subscriptionStatus: true, trialEndsAt: true, currentPeriodEnd: true } });
+  return prisma.organization.findUnique({ where: { slug }, select: { name: true, slug: true, address: true, phone: true, subscriptionStatus: true, trialEndsAt: true, currentPeriodEnd: true, appSuspended: true, assistantPaidUntil: true, assistantSuspended: true } });
 }
 
 export async function generateMetadata(props: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -92,6 +92,6 @@ export default async function PrivacyPolicyPage(props: { params: Promise<{ slug:
 
       <div className="mt-10 border-t border-[var(--line)] pt-6"><Link href={`/b/${organization.slug}`} className="text-sm font-semibold text-[var(--accent)]">← Volver al inicio</Link></div>
     </article>
-    {hasActiveAccess(organization) && <AgentChat slug={organization.slug} businessName={organization.name} policyUrl={`/b/${organization.slug}/politica-de-datos`} />}
+    {hasAssistantAccess(organization) && <AgentChat slug={organization.slug} businessName={organization.name} policyUrl={`/b/${organization.slug}/politica-de-datos`} />}
   </main>;
 }

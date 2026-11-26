@@ -2,9 +2,10 @@ import Link from "next/link";
 import { InlineAction } from "../../../components/action-form";
 import { PageHeader, cardClass } from "../../../components/panel-ui";
 import { WhatsAppConnect } from "../../../components/whatsapp-connect";
-import { requireOwnerOrganization, trialDaysLeft } from "../../../lib/organization";
+import { ASSISTANT_PER_BARBER_IN_CENTS } from "../../../lib/billing";
+import { hasAssistantAccess, requireOwnerOrganization, trialDaysLeft } from "../../../lib/organization";
 import { prisma } from "../../../lib/prisma";
-import { formatLongDate, formatTime } from "../../../lib/time";
+import { formatLongDate, formatMoney, formatTime } from "../../../lib/time";
 import { isPaidPlan, whatsappNumberLimit } from "../../../lib/whatsapp-access";
 import { HUMAN_TAKEOVER_HOURS, whatsappEmbeddedSignupConfig } from "../../../lib/whatsapp-cloud";
 import { disconnectWhatsApp, resumeAllConversations, setWhatsAppAgentEnabled } from "../whatsapp-actions";
@@ -15,7 +16,8 @@ export const metadata = { title: "Agente de citas" };
 const CONNECT_LABEL = "Conectar tu número de WhatsApp Business al “Asistente de reservas”";
 
 // Solo el dueño (administrador del negocio) conecta y administra los números de WhatsApp de su barbería.
-export default async function WhatsAppPage() {
+export default async function WhatsAppPage(props: { searchParams: Promise<{ asistente?: string }> }) {
+  const { asistente } = await props.searchParams;
   const { organization } = await requireOwnerOrganization();
   const [connections, pausedChats] = await Promise.all([
     prisma.whatsAppConnection.findMany({ where: { organizationId: organization.id }, orderBy: { createdAt: "asc" } }),
@@ -26,16 +28,30 @@ export default async function WhatsAppPage() {
   const daysLeft = trialDaysLeft(organization);
   const signup = whatsappEmbeddedSignupConfig();
   const tz = organization.timezone;
+  const assistantOn = hasAssistantAccess(organization);
+  const inTrial = !!organization.trialEndsAt && organization.trialEndsAt.getTime() > Date.now();
 
   return <main className="min-h-screen bg-[var(--surface-sunken)]">
     <PageHeader eyebrow="Paso 7 · Asistente de reservas" title="Agente de citas" />
     <div className="mx-auto max-w-3xl space-y-6 p-6 lg:p-8">
+      {asistente === "activo" && <p role="status" className="rounded-[10px] border border-[var(--success)]/40 bg-[var(--success)]/10 p-4 text-sm font-semibold text-[var(--success)]">¡Listo! Tu asistente virtual quedó activo{organization.assistantPaidUntil ? ` hasta el ${formatLongDate(organization.assistantPaidUntil, tz).toLowerCase()}` : ""}.</p>}
+      <section className={`${cardClass} p-5`}>
+        <h2 className="font-semibold">Mensualidad del asistente virtual</h2>
+        <p className={`mt-1 text-sm font-semibold ${assistantOn ? "text-[var(--success)]" : "text-[var(--danger)]"}`}>
+          {organization.assistantSuspended ? "Deshabilitado por la plataforma. Escríbenos a soporte."
+            : paid && organization.assistantPaidUntil ? `Activo hasta el ${formatLongDate(organization.assistantPaidUntil, tz).toLowerCase()}.`
+            : inTrial ? `Incluido en tu prueba gratis${daysLeft !== null ? ` (${daysLeft === 1 ? "queda 1 día" : `quedan ${daysLeft} días`})` : ""}.`
+            : "Inactivo: el agente no responde a tus clientes."}
+        </p>
+        <p className="mt-1 text-[13px] text-[var(--ink-muted)]">{formatMoney(ASSISTANT_PER_BARBER_IN_CENTS)} al mes por barbero, por transferencia a Nequi.</p>
+        {!organization.assistantSuspended && <Link href="/suscripcion#asistente" className="mt-3 inline-flex h-10 items-center rounded-[10px] bg-[var(--accent)] px-4 text-sm font-semibold text-[var(--on-accent)]">{paid ? "Pagar un mes más" : "Activar asistente"}</Link>}
+      </section>
       {connections.length === 0 && <p role="status" className="rounded-[10px] border border-[var(--accent)] bg-[var(--accent-soft)] p-4 text-[15px] font-semibold">Para configurar su agente debe conectar su número de WhatsApp Business.</p>}
       <section className={`${cardClass} p-5`}>
         <h2 className="text-[18px] font-semibold">Números de WhatsApp de {organization.name}</h2>
         <p className="mt-1 text-[13px] text-[var(--ink-muted)]">El Agente de citas responde a tus clientes por WhatsApp las 24 horas: informa servicios, precios y horarios, y agenda, cambia o cancela citas en tu calendario. En tu página de reservas ya atiende desde el ícono del barbero, aunque no hayas conectado WhatsApp.</p>
         <p className="mt-3 rounded border border-[var(--line)] bg-[var(--surface)] p-3 text-[13px]">
-          {paid ? `Tu plan permite conectar hasta ${limit} números.` : <>En la prueba gratis puedes conectar <b>1 número</b>{daysLeft !== null ? ` (${daysLeft === 1 ? "queda 1 día" : `quedan ${daysLeft} días`})` : ""}. Al terminar la prueba el número se desconecta automáticamente. <Link href="/suscripcion" className="font-semibold text-[var(--accent)] underline">Activa tu plan</Link> para mantenerlo y conectar hasta 3.</>}
+          {paid ? `Con el asistente pagado puedes conectar hasta ${limit} números.` : <>Sin la mensualidad del asistente puedes conectar <b>1 número</b>. <Link href="/suscripcion#asistente" className="font-semibold text-[var(--accent)] underline">Paga el asistente</Link> para conectar hasta 3.</>}
         </p>
 
         {connections.length > 0 && <ol className="mt-5 space-y-4">{connections.map((connection, index) => <li key={connection.id} className="rounded-[10px] border border-[var(--line)] bg-[var(--surface)] p-4">
@@ -57,7 +73,7 @@ export default async function WhatsAppPage() {
         {pausedChats > 0 && <div className="mt-2"><InlineAction action={resumeAllConversations} label="Devolver los chats al asistente" className="text-[13px] font-semibold text-[var(--accent)]" /></div>}
 
         <div className="mt-5 border-t border-[var(--line)] pt-5">
-          {connections.length >= limit ? <p className="text-[13px] text-[var(--ink-muted)]">{paid ? `Ya conectaste los ${limit} números de tu plan. Desconecta uno para conectar otro.` : "Ya conectaste el número de tu prueba gratis."}</p>
+          {connections.length >= limit ? <p className="text-[13px] text-[var(--ink-muted)]">{paid ? `Ya conectaste los ${limit} números de tu asistente. Desconecta uno para conectar otro.` : "Ya conectaste tu número. Paga la mensualidad del asistente para conectar hasta 3."}</p>
             : signup ? <><p className="text-[13px] text-[var(--ink-muted)]">Se abrirá una ventana de Meta: entra con tu Facebook y escanea el código QR desde la app WhatsApp Business de tu celular. Conservas tu número y tus chats. Si Meta te ofrece agregar un método de pago, puedes elegir “Omitir”.</p>
               <WhatsAppConnect appId={signup.appId} configId={signup.configId} graphVersion={signup.graphVersion} label={connections.length ? `${CONNECT_LABEL} · número ${connections.length + 1}` : CONNECT_LABEL} /></>
             : <p className="text-[13px]">La conexión automática con WhatsApp se está habilitando. Escríbenos a soporte y te ayudamos a conectarlo.</p>}

@@ -1,22 +1,28 @@
 import type { Organization } from "@prisma/client";
 import { prisma } from "./prisma";
 
-// Suscripción por transferencia: el negocio paga a Nequi y envía la captura por WhatsApp; el dueño de la plataforma
+// Pagos por transferencia: el negocio paga a Nequi y envía la captura por WhatsApp; el dueño de la plataforma
 // confirma el pago y le entrega un código de aprobación de 5 dígitos que el negocio ingresa en /suscripcion.
-// Tarifa: pago único de instalación según el número de barberos + mensualidad por barbero.
+// Dos cobros independientes, cada uno con su propio código:
+// - "app": licencia de la aplicación (obligatoria), dura 2 años; precio según el perfil (número de barberos).
+// - "assistant": asistente virtual de WhatsApp (opcional), mensual, $50.000 por barbero.
 
-export const PLAN_NAME = "Plan Profesional";
-export const MONTHLY_PER_BARBER_IN_CENTS = 5_000_000; // $50.000 COP al mes por barbero
 export const NEQUI_NUMBER = "3001284662";
+export const LICENSE_YEARS = 2;
+export const ASSISTANT_PER_BARBER_IN_CENTS = 5_000_000; // $50.000 COP al mes por barbero
 
-export const PLAN_TIERS = [
-  { label: "1 barbero", setupInCents: 30_000_000 },
-  { label: "2 barberos", setupInCents: 40_000_000 },
-  { label: "Más de 2 barberos", setupInCents: 50_000_000 }
+export const LICENSE_TIERS = [
+  { profile: "A", label: "1 barbero", maxBarbers: 1, priceInCents: 30_000_000 },
+  { profile: "B", label: "2 a 3 barberos", maxBarbers: 3, priceInCents: 40_000_000 },
+  { profile: "C", label: "4 o más barberos", maxBarbers: Number.POSITIVE_INFINITY, priceInCents: 50_000_000 }
 ] as const;
 
-export function setupFeeInCents(barbers: number) {
-  return PLAN_TIERS[barbers <= 1 ? 0 : barbers === 2 ? 1 : 2].setupInCents;
+export type ChargeKind = "app" | "assistant";
+export const CHARGE_LABEL: Record<ChargeKind, string> = { app: "Licencia de la aplicación (2 años)", assistant: "Asistente virtual de WhatsApp (1 mes)" };
+export const isChargeKind = (value: unknown): value is ChargeKind => value === "app" || value === "assistant";
+
+export function licenseTier(barbers: number) {
+  return LICENSE_TIERS.find((tier) => barbers <= tier.maxBarbers) ?? LICENSE_TIERS[LICENSE_TIERS.length - 1];
 }
 
 // Barberos que se cobran: los activos; un negocio sin barberos registrados cuenta como 1.
@@ -24,12 +30,14 @@ export async function billableBarbers(organizationId: string) {
   return Math.max(1, await prisma.barber.count({ where: { organizationId, active: true } }));
 }
 
-// Lo que se paga ahora: la instalación (solo la primera vez) + un mes por cada barbero.
-export async function amountDue(org: Pick<Organization, "id" | "setupPaidAt">) {
-  const barbers = await billableBarbers(org.id);
-  const setupInCents = org.setupPaidAt ? 0 : setupFeeInCents(barbers);
-  const monthlyInCents = MONTHLY_PER_BARBER_IN_CENTS * barbers;
-  return { barbers, setupInCents, monthlyInCents, totalInCents: setupInCents + monthlyInCents };
+export function chargeAmounts(barbers: number) {
+  const tier = licenseTier(barbers);
+  return { barbers, tier, licenseInCents: tier.priceInCents, assistantInCents: ASSISTANT_PER_BARBER_IN_CENTS * barbers };
+}
+
+// Lo que cuesta cada cobro hoy, según los barberos activos.
+export async function amountsDue(org: Pick<Organization, "id">) {
+  return chargeAmounts(await billableBarbers(org.id));
 }
 
 export function supportWhatsapp() {
@@ -48,21 +56,31 @@ export function isVerifiedPlatformAdmin(user: { email: string; emailVerified: bo
   return user.emailVerified && isPlatformAdmin(user.email);
 }
 
-// Un mes más contado desde lo que esté más lejos: hoy, el fin de la prueba o el fin del periodo pagado.
-export function nextPeriodEnd(org: Pick<Organization, "trialEndsAt" | "currentPeriodEnd">, now = new Date()) {
-  const start = new Date(Math.max(now.getTime(), org.trialEndsAt?.getTime() ?? 0, org.currentPeriodEnd?.getTime() ?? 0));
-  const end = new Date(start);
-  end.setUTCMonth(end.getUTCMonth() + 1);
+// El periodo nuevo se cuenta desde lo que esté más lejos: hoy, el fin de la prueba o el fin de lo ya pagado.
+function extendFrom(dates: (Date | null)[], months: number, now = new Date()) {
+  const end = new Date(Math.max(now.getTime(), ...dates.map((date) => date?.getTime() ?? 0)));
+  end.setUTCMonth(end.getUTCMonth() + months);
   return end;
 }
 
 // Los códigos de aprobación vencen a los 7 días si no se usan.
 export const APPROVAL_CODE_DAYS = 7;
 
-// Suma un mes pagado (y marca la instalación como pagada si ese pago la incluía).
-export async function activateOneMonth(organizationId: string, setupPaid = false) {
-  const organization = await prisma.organization.findUniqueOrThrow({ where: { id: organizationId } });
-  await prisma.organization.update({ where: { id: organizationId }, data: { subscriptionStatus: "active", currentPeriodEnd: nextPeriodEnd(organization), ...(setupPaid && !organization.setupPaidAt ? { setupPaidAt: new Date() } : {}) } });
+// Suma 2 años de licencia de la aplicación.
+export async function addLicensePeriod(organizationId: string) {
+  const org = await prisma.organization.findUniqueOrThrow({ where: { id: organizationId } });
+  await prisma.organization.update({ where: { id: organizationId }, data: { subscriptionStatus: "active", currentPeriodEnd: extendFrom([org.trialEndsAt, org.currentPeriodEnd], LICENSE_YEARS * 12) } });
+}
+
+// Suma 1 mes del asistente de WhatsApp.
+export async function addAssistantMonth(organizationId: string) {
+  const org = await prisma.organization.findUniqueOrThrow({ where: { id: organizationId } });
+  await prisma.organization.update({ where: { id: organizationId }, data: { assistantPaidUntil: extendFrom([org.trialEndsAt, org.assistantPaidUntil], 1) } });
+}
+
+export async function activateCharge(organizationId: string, kind: ChargeKind) {
+  if (kind === "assistant") await addAssistantMonth(organizationId);
+  else await addLicensePeriod(organizationId);
 }
 
 // "+57 300 128 4662" para mostrar el número de soporte.

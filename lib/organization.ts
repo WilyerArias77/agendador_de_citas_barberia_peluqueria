@@ -57,11 +57,27 @@ export async function requireActiveOwner() {
   return context;
 }
 
-export function hasActiveAccess(org: Pick<Organization, "subscriptionStatus" | "trialEndsAt" | "currentPeriodEnd">) {
+type AppAccessFields = "subscriptionStatus" | "trialEndsAt" | "currentPeriodEnd" | "appSuspended";
+
+// Licencia de la aplicación: prueba gratis vigente o licencia pagada vigente, y no deshabilitada por la plataforma.
+export function hasActiveAccess(org: Pick<Organization, AppAccessFields>) {
+  if (org.appSuspended) return false;
   const now = Date.now();
   if (org.subscriptionStatus === "active") return !org.currentPeriodEnd || org.currentPeriodEnd.getTime() > now;
   if (org.subscriptionStatus === "trialing") return !!org.trialEndsAt && org.trialEndsAt.getTime() > now;
   return false;
+}
+
+// Asistente virtual (WhatsApp y chat de la página de reservas): requiere la app activa y, además,
+// estar en la prueba gratis o tener el mes del asistente pagado; la plataforma puede deshabilitarlo.
+export function hasAssistantAccess(org: Pick<Organization, AppAccessFields | "assistantPaidUntil" | "assistantSuspended">) {
+  if (!hasActiveAccess(org) || org.assistantSuspended) return false;
+  const now = Date.now();
+  return (!!org.trialEndsAt && org.trialEndsAt.getTime() > now) || (!!org.assistantPaidUntil && org.assistantPaidUntil.getTime() > now);
+}
+
+export function assistantPaid(org: Pick<Organization, "assistantPaidUntil">) {
+  return !!org.assistantPaidUntil && org.assistantPaidUntil.getTime() > Date.now();
 }
 
 export function trialDaysLeft(org: Pick<Organization, "subscriptionStatus" | "trialEndsAt">) {
@@ -69,7 +85,7 @@ export function trialDaysLeft(org: Pick<Organization, "subscriptionStatus" | "tr
   return Math.max(0, Math.ceil((org.trialEndsAt.getTime() - Date.now()) / 86_400_000));
 }
 
-// Días que le quedan a la mensualidad pagada; null si no está en plan pagado.
+// Días que le quedan a la licencia pagada; null si no está en plan pagado.
 export function paidDaysLeft(org: Pick<Organization, "subscriptionStatus" | "currentPeriodEnd">) {
   if (org.subscriptionStatus !== "active" || !org.currentPeriodEnd) return null;
   return Math.max(0, Math.ceil((org.currentPeriodEnd.getTime() - Date.now()) / 86_400_000));

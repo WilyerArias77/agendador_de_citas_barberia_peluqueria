@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { apiError, apiJson, readJson } from "../../../../lib/agent-api";
 import { normalizePhone } from "../../../../lib/booking";
-import { hasActiveAccess } from "../../../../lib/organization";
+import { hasAssistantAccess } from "../../../../lib/organization";
 import { prisma } from "../../../../lib/prisma";
 import { clientIp, isRateLimited } from "../../../../lib/rate-limit";
 import { callAgent } from "../../../../lib/whatsapp-bot";
@@ -36,7 +36,7 @@ export async function POST(request: Request, props: { params: Promise<{ slug: st
   if (!body) return apiError("Solicitud inválida.", 400);
   const organization = await prisma.organization.findUnique({ where: { slug } });
   if (!organization) return apiError("Negocio no encontrado.", 404);
-  if (!hasActiveAccess(organization)) return apiError("El agente de este negocio no está disponible en este momento.", 403);
+  if (!hasAssistantAccess(organization)) return apiError("El agente de este negocio no está disponible en este momento.", 403);
 
   const ip = await clientIp(request.headers);
   if (await isRateLimited(`chat-ip:${ip}`, 60, 600)) return apiError("Estás escribiendo muy rápido. Espera unos minutos, por favor.", 429);

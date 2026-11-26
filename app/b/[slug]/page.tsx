@@ -7,7 +7,7 @@ import { SocialLinks } from "../../../components/social-links";
 import { AgentChat } from "../../../components/agent-chat";
 import { getPickerData } from "../../../lib/booking";
 import { policyUrlFor } from "../../../lib/customers";
-import { hasActiveAccess } from "../../../lib/organization";
+import { hasActiveAccess, hasAssistantAccess } from "../../../lib/organization";
 import { prisma } from "../../../lib/prisma";
 import { createPublicBooking, registerPublicCustomer } from "./actions";
 
@@ -51,6 +51,6 @@ export default async function PublicBookingPage(props: { params: Promise<{ slug:
     </div>
 
     <footer className="pb-28 pt-4 text-center text-[12px] text-[var(--ink-muted)]"><p>Reservas con <Link href="/" className="font-semibold text-[var(--accent)]">Growing Solutions</Link></p><SocialLinks className="mt-3" /></footer>
-    {active && <AgentChat slug={organization.slug} businessName={organization.name} policyUrl={policyUrlFor(organization)} />}
+    {hasAssistantAccess(organization) && <AgentChat slug={organization.slug} businessName={organization.name} policyUrl={policyUrlFor(organization)} />}
   </main>;
 }

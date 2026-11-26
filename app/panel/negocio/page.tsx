@@ -2,9 +2,9 @@ import Link from "next/link";
 import { ActionForm, InlineAction } from "../../../components/action-form";
 import { CopyButton } from "../../../components/copy-button";
 import { BusinessTabs, PageHeader, cardClass, fieldClass } from "../../../components/panel-ui";
-import { MONTHLY_PER_BARBER_IN_CENTS } from "../../../lib/billing";
+import { ASSISTANT_PER_BARBER_IN_CENTS, LICENSE_YEARS } from "../../../lib/billing";
 import { formatLongDate, formatMoney } from "../../../lib/time";
-import { publicBookingUrl, requireOwnerOrganization, trialDaysLeft } from "../../../lib/organization";
+import { assistantPaid, hasAssistantAccess, publicBookingUrl, requireOwnerOrganization, trialDaysLeft } from "../../../lib/organization";
 import { regenerateAgentKey, revokeAgentKey, updateBusiness } from "../actions";
 
 export const metadata = { title: "Mi negocio" };
@@ -40,9 +40,10 @@ export default async function BusinessPage() {
 
       <section className={`${cardClass} p-5`}>
         <h2 className="text-[18px] font-semibold">Plan</h2>
-        <p className="mt-2 text-sm">{organization.subscriptionStatus === "active" ? `Plan Profesional activo${organization.currentPeriodEnd ? ` hasta el ${formatLongDate(organization.currentPeriodEnd, organization.timezone).toLowerCase()}` : ""}.` : daysLeft !== null ? `Prueba gratis · ${daysLeft === 1 ? "queda 1 día" : `quedan ${daysLeft} días`}.` : "Plan inactivo."}</p>
-        <p className="mt-1 text-[13px] text-[var(--ink-muted)]">{formatMoney(MONTHLY_PER_BARBER_IN_CENTS)} al mes por barbero (más la instalación, una sola vez), por transferencia a Nequi.</p>
-        <Link href="/suscripcion" className="mt-4 inline-flex h-10 items-center rounded-[10px] bg-[var(--accent)] px-4 text-sm font-semibold text-[var(--on-accent)]">{organization.subscriptionStatus === "active" ? "Renovar plan" : "Activar plan"}</Link>
+        <p className="mt-2 text-sm"><span className="font-semibold">Aplicación:</span> {organization.subscriptionStatus === "active" ? `licencia activa${organization.currentPeriodEnd ? ` hasta el ${formatLongDate(organization.currentPeriodEnd, organization.timezone).toLowerCase()}` : ""}.` : daysLeft !== null ? `prueba gratis · ${daysLeft === 1 ? "queda 1 día" : `quedan ${daysLeft} días`}.` : "inactiva."}</p>
+        <p className="mt-1 text-sm"><span className="font-semibold">Asistente virtual:</span> {assistantPaid(organization) && organization.assistantPaidUntil ? `activo hasta el ${formatLongDate(organization.assistantPaidUntil, organization.timezone).toLowerCase()}.` : hasAssistantAccess(organization) ? "incluido en tu prueba gratis." : "inactivo."}</p>
+        <p className="mt-1 text-[13px] text-[var(--ink-muted)]">Licencia de la aplicación cada {LICENSE_YEARS} años según tu número de barberos; asistente virtual opcional a {formatMoney(ASSISTANT_PER_BARBER_IN_CENTS)} al mes por barbero. Pago por transferencia a Nequi.</p>
+        <Link href="/suscripcion" className="mt-4 inline-flex h-10 items-center rounded-[10px] bg-[var(--accent)] px-4 text-sm font-semibold text-[var(--on-accent)]">Ver precios y pagar</Link>
       </section>
 
       <section className={`${cardClass} p-5`}>

@@ -27,7 +27,7 @@ type Props = { children: React.ReactNode; organizationName: string; userName: st
 
 const BARBER_PAGES: string[] = ["/panel/calendario", "/panel/clientes"];
 
-// Desde estos días antes del vencimiento se avisa al dueño que renueve la mensualidad.
+// Desde estos días antes del vencimiento se avisa al dueño que renueve la licencia.
 const RENEWAL_NOTICE_DAYS = 5;
 
 function initials(name: string) {
@@ -61,7 +61,7 @@ export function AppShell({ children, organizationName, userName, publicUrl, tria
     </div>
 
     {isOwner && trialDaysLeft !== null && <div className="border-b border-[var(--line)] bg-[var(--accent-soft)] px-6 py-2.5 text-center text-[13px] lg:px-8">Prueba gratis: {trialDaysLeft === 0 ? "termina hoy" : trialDaysLeft === 1 ? "te queda 1 día" : `te quedan ${trialDaysLeft} días`}. <Link href="/suscripcion" className="font-semibold text-[var(--accent)]">Activa tu plan →</Link></div>}
-    {isOwner && renewalDaysLeft !== null && renewalDaysLeft <= RENEWAL_NOTICE_DAYS && <div role="status" className="border-b border-[#ff1493]/40 bg-[#ff1493]/10 px-6 py-2.5 text-center text-[13px] lg:px-8">Tu mensualidad vence {renewalDaysLeft <= 1 ? "en menos de 1 día" : `en ${renewalDaysLeft} días`}. Agrega tu nuevo pago para no dejar de recibir reservas. <Link href="/suscripcion" className="font-semibold text-[#ff1493]">Renovar ahora →</Link></div>}
+    {isOwner && renewalDaysLeft !== null && renewalDaysLeft <= RENEWAL_NOTICE_DAYS && <div role="status" className="border-b border-[#ff1493]/40 bg-[#ff1493]/10 px-6 py-2.5 text-center text-[13px] lg:px-8">Tu licencia vence {renewalDaysLeft <= 1 ? "en menos de 1 día" : `en ${renewalDaysLeft} días`}. Agrega tu nuevo pago para no dejar de recibir reservas. <Link href="/suscripcion" className="font-semibold text-[#ff1493]">Renovar ahora →</Link></div>}
     {children}
   </div>;
 }

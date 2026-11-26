@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { FinishButton } from "../../../../components/finish-button";
 import { AgentChat } from "../../../../components/agent-chat";
 import { policyUrlFor } from "../../../../lib/customers";
-import { hasActiveAccess } from "../../../../lib/organization";
+import { hasAssistantAccess } from "../../../../lib/organization";
 import { prisma } from "../../../../lib/prisma";
 import { formatLongDate, formatMoney, formatTime } from "../../../../lib/time";
 
@@ -39,6 +39,6 @@ export default async function BookingConfirmedPage(props: { params: Promise<{ sl
         <Link href={`/b/${organization.slug}`} className="text-sm font-semibold text-[var(--ink-muted)] hover:text-[var(--accent)]">← Volver al inicio</Link>
       </div>
     </div>
-    {hasActiveAccess(organization) && <AgentChat slug={organization.slug} businessName={organization.name} policyUrl={policyUrlFor(organization)} />}
+    {hasAssistantAccess(organization) && <AgentChat slug={organization.slug} businessName={organization.name} policyUrl={policyUrlFor(organization)} />}
   </main>;
 }

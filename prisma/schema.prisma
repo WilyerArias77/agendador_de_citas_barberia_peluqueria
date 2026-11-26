@@ -95,6 +95,11 @@ model Organization {
   privacyPolicyUrl String               @default("")
   setupPaidAt   DateTime?
   setupCompleted String[]             @default([])
+  // Cobros: licencia de la app (2 años, obligatoria: subscriptionStatus/currentPeriodEnd) y asistente de WhatsApp (mensual, opcional).
+  // *Suspended: el dueño de la plataforma deshabilita el servicio aunque esté pagado.
+  appSuspended       Boolean           @default(false)
+  assistantPaidUntil DateTime?
+  assistantSuspended Boolean           @default(false)
   createdAt     DateTime               @default(now())
   updatedAt     DateTime               @updatedAt
   owner         User                   @relation("OrganizationOwner", fields: [ownerId], references: [id], onDelete: Restrict)
@@ -178,6 +183,8 @@ model PaymentReport {
   id             String       @id @default(cuid())
   organizationId String
   amountInCents  Int
+  // "app": licencia de 2 años · "assistant": un mes del asistente de WhatsApp
+  kind           String       @default("app")
   setupInCents   Int          @default(0)
   barbers        Int          @default(1)
   reference      String

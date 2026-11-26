@@ -2,7 +2,7 @@
 
 import { randomInt } from "node:crypto";
 import { revalidatePath } from "next/cache";
-import { requireActiveOwner } from "../../lib/organization";
+import { hasAssistantAccess, requireActiveOwner } from "../../lib/organization";
 import { prisma } from "../../lib/prisma";
 import { claimTrialNumber, isPaidPlan, removeConnection, whatsappNumberLimit } from "../../lib/whatsapp-access";
 import { GraphError, encryptSecret, exchangeSignupCode, getPhoneNumber, isWhatsAppPlatformReady, listWabaPhones, registerPhone, subscribeAppToWaba } from "../../lib/whatsapp-cloud";
@@ -23,6 +23,7 @@ export async function connectWhatsApp(input: { code: string; wabaId: string; pho
   const { organization } = await requireActiveOwner();
   if (!isWhatsAppPlatformReady()) return { error: "La conexión con WhatsApp aún no está habilitada en la plataforma. Escríbenos a soporte." };
   if (typeof input?.code !== "string" || input.code.length < 10 || !isMetaId(input.wabaId) || (input.phoneNumberId && !isMetaId(input.phoneNumberId))) return { error: "Meta no devolvió los datos completos. Vuelve a intentarlo." };
+  if (!hasAssistantAccess(organization)) return { error: "Tu asistente virtual no está activo. Activa su mensualidad en “Tu plan” para conectar tu número de WhatsApp." };
   const mode = input.mode === "cloud" ? "cloud" : "coexistence";
   const paid = isPaidPlan(organization);
   const limit = whatsappNumberLimit(organization);
@@ -37,11 +38,11 @@ export async function connectWhatsApp(input: { code: string; wabaId: string; pho
     const existing = await prisma.whatsAppConnection.findUnique({ where: { phoneNumberId: phone.id } });
     if (existing && existing.organizationId !== organization.id) return { error: "Ese número ya está conectado a otro negocio de la plataforma." };
     if (!existing && (await prisma.whatsAppConnection.count({ where: { organizationId: organization.id } })) >= limit) {
-      return { error: paid ? `Tu plan permite hasta ${limit} números de WhatsApp. Desconecta uno para conectar otro.` : "En la prueba gratis puedes conectar 1 número de WhatsApp. Activa tu plan para conectar más." };
+      return { error: paid ? `Tu asistente permite hasta ${limit} números de WhatsApp. Desconecta uno para conectar otro.` : "En la prueba gratis puedes conectar 1 número de WhatsApp. Paga la mensualidad del asistente para conectar hasta 3." };
     }
     const info = await getPhoneNumber(phone.id, token);
     const displayPhone = info.display_phone_number ?? phone.display_phone_number ?? "";
-    if (!paid && !(await claimTrialNumber(organization.id, displayPhone))) return { error: "Este número de WhatsApp ya usó la prueba gratis en otro negocio. Activa tu plan para conectarlo." };
+    if (!paid && !(await claimTrialNumber(organization.id, displayPhone))) return { error: "Este número de WhatsApp ya usó la prueba gratis en otro negocio. Paga la mensualidad del asistente para conectarlo." };
 
     await subscribeAppToWaba(input.wabaId, token);
     let pinEnc: string | null = existing?.pinEnc ?? null;

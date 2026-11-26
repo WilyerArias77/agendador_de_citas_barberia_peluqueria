@@ -1,17 +1,19 @@
 import type { Organization, WhatsAppConnection } from "@prisma/client";
+import { assistantPaid } from "./organization";
 import { prisma } from "./prisma";
 import { decryptSecret, unsubscribeAppFromWaba } from "./whatsapp-cloud";
 
-// Reglas de cuántos números de WhatsApp puede conectar cada negocio al Asistente de reservas.
-// Prueba gratis: 1 número, y se desconecta solo cuando la prueba termina. Plan pagado: hasta 3.
+// Reglas de cuántos números de WhatsApp puede conectar cada negocio al asistente virtual.
+// Prueba gratis: 1 número, y se desconecta solo cuando la prueba termina sin licencia. Asistente pagado: hasta 3.
 
 export const WHATSAPP_NUMBERS_TRIAL = 1;
 export const WHATSAPP_NUMBERS_PAID = 3;
 
 type OrgPlan = Pick<Organization, "subscriptionStatus" | "trialEndsAt">;
 
-export function isPaidPlan(org: Pick<Organization, "subscriptionStatus">) {
-  return org.subscriptionStatus === "active";
+// "Pagado" para WhatsApp = el mes del asistente está pagado.
+export function isPaidPlan(org: Pick<Organization, "assistantPaidUntil">) {
+  return assistantPaid(org);
 }
 
 export function trialExpired(org: OrgPlan, now = Date.now()) {
@@ -19,7 +21,7 @@ export function trialExpired(org: OrgPlan, now = Date.now()) {
 }
 
 // Aplica igual a todos los negocios, incluido el del dueño de la plataforma.
-export function whatsappNumberLimit(org: Pick<Organization, "subscriptionStatus">) {
+export function whatsappNumberLimit(org: Pick<Organization, "assistantPaidUntil">) {
   return isPaidPlan(org) ? WHATSAPP_NUMBERS_PAID : WHATSAPP_NUMBERS_TRIAL;
 }
 
@@ -55,7 +57,7 @@ export async function removeConnection(connection: WhatsAppConnection) {
   await prisma.whatsAppConnection.deleteMany({ where: { id: connection.id } });
 }
 
-// Desconecta los números de los negocios cuya prueba gratis ya terminó sin pagar el plan.
+// Desconecta los números de los negocios cuya prueba gratis ya terminó sin pagar la licencia.
 export async function disconnectExpiredTrials() {
   const connections = await prisma.whatsAppConnection.findMany({ where: { organization: { subscriptionStatus: "trialing", OR: [{ trialEndsAt: null }, { trialEndsAt: { lte: new Date() } }] } } });
   for (const connection of connections) await removeConnection(connection);

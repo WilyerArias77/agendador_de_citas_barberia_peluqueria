@@ -31,7 +31,7 @@ export default async function BookingsPage(props: { searchParams: Promise<{ vist
   return <main className="min-h-screen bg-[var(--surface-sunken)]">
     <PageHeader eyebrow="Agenda" title="Citas" actions={<Link href="/panel/citas/nueva" className="flex h-10 items-center rounded-[10px] bg-[var(--accent)] px-4 text-sm font-semibold text-[var(--on-accent)]">+ Nueva cita</Link>} />
     <div className="mx-auto max-w-[1100px] space-y-6 p-6 lg:p-8">
-      {searchParams.creada && <p role="status" className="rounded border border-[var(--success)]/40 bg-[var(--success)]/10 p-3 text-sm text-[var(--success)]">Cita creada correctamente.</p>}
+      {searchParams.creada && <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded border border-[var(--success)]/40 bg-[var(--success)]/10 p-3 text-sm text-[var(--success)]"><span>Cita creada correctamente.</span><Link href="/panel" className="inline-flex h-9 items-center rounded-[10px] bg-[var(--accent)] px-4 text-sm font-semibold text-[var(--on-accent)]">Ir al menú inicial →</Link></div>}
       {searchParams.reprogramada && <p role="status" className="rounded border border-[var(--success)]/40 bg-[var(--success)]/10 p-3 text-sm text-[var(--success)]">Cita reprogramada correctamente.</p>}
       <div className="flex w-fit gap-1 rounded-full border border-[var(--line)] bg-[var(--surface-raised)] p-1"><Link href="/panel/citas" className={tab(!past)}>Próximas</Link><Link href="/panel/citas?vista=pasadas" className={tab(past)}>Pasadas</Link></div>
 
