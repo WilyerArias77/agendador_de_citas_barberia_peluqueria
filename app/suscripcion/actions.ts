@@ -23,5 +23,6 @@ export async function redeemApprovalCode(_state: ActionState, formData: FormData
   const claimed = await prisma.paymentReport.updateMany({ where: { id: report.id, status: "code_sent" }, data: { status: "approved", reviewedAt: new Date() } });
   if (claimed.count === 1) await activateOneMonth(organization.id, report.setupInCents > 0);
   revalidatePath("/", "layout");
-  return { success: "¡Bienvenido! Tu plan quedó activo. De ahora en adelante puedes usar la aplicación." };
+  // Plan activo: la barbería entra directo a su panel.
+  redirect("/panel?plan=activo");
 }

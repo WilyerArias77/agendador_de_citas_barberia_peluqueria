@@ -7,7 +7,8 @@ import { publicBookingUrl, requireOrganization } from "../../lib/organization";
 import { prisma } from "../../lib/prisma";
 import { addDays, formatLongDate, formatMoney, formatTime, greeting, todayInZone, zonedToUtc } from "../../lib/time";
 
-export default async function PanelPage() {
+export default async function PanelPage(props: { searchParams: Promise<{ plan?: string }> }) {
+  const { plan } = await props.searchParams;
   const { session, organization, isOwner, barberId } = await requireOrganization();
   if (!isOwner) redirect("/panel/calendario");
   const tz = organization.timezone;
@@ -32,6 +33,7 @@ export default async function PanelPage() {
   return <main className="min-h-screen bg-[var(--surface-sunken)]">
     <PageHeader eyebrow={formatLongDate(new Date(), tz)} title={`${greeting(tz)}, ${firstName}.`} actions={<Link href="/panel/citas/nueva" className="flex h-10 items-center rounded-[10px] bg-[var(--accent)] px-4 text-sm font-semibold text-[var(--on-accent)]">+ Nueva cita</Link>} />
     <div className="mx-auto max-w-[1440px] space-y-6 p-6 lg:p-8">
+      {plan === "activo" && <p role="status" className="rounded-[10px] border border-[var(--success)]/40 bg-[var(--success)]/10 p-4 text-sm font-semibold text-[var(--success)]">¡Bienvenido! Tu plan quedó activo{organization.currentPeriodEnd ? ` hasta el ${formatLongDate(organization.currentPeriodEnd, tz).toLowerCase()}` : ""}. De ahora en adelante puedes usar la aplicación.</p>}
       <SetupGuide completed={organization.setupCompleted} />
 
       <section className="grid gap-4 sm:grid-cols-3">

@@ -20,7 +20,7 @@ export default async function AdminPaymentsPage() {
   await requirePlatformOwner("/admin/pagos");
   const [pending, reviewed, organizations, codes] = await Promise.all([
     prisma.paymentReport.findMany({ where: { status: "pending" }, include: { organization: { include: { owner: { select: { email: true } } } } }, orderBy: { createdAt: "asc" } }),
-    prisma.paymentReport.findMany({ where: { status: { not: "pending" } }, include: { organization: { select: { name: true } } }, orderBy: { reviewedAt: "desc" }, take: 20 }),
+    prisma.paymentReport.findMany({ where: { status: { notIn: ["pending", "code_sent"] } }, include: { organization: { select: { name: true } } }, orderBy: { reviewedAt: "desc" }, take: 20 }),
     prisma.organization.findMany({ include: { owner: { select: { email: true } }, _count: { select: { barbers: { where: { active: true } } } } }, orderBy: { createdAt: "desc" } }),
     prisma.paymentReport.findMany({ where: { status: "code_sent", codeExpiresAt: { gt: new Date() } } })
   ]);
