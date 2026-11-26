@@ -1,13 +1,11 @@
-import Link from "next/link";
-import { notFound } from "next/navigation";
 import { InlineAction } from "../../../components/action-form";
+import { AdminNav } from "../../../components/admin-nav";
 import { PageHeader, cardClass } from "../../../components/panel-ui";
-import { VerifyEmailNotice } from "../../../components/verify-email-notice";
 import { WhatsappButton } from "../../../components/whatsapp-button";
-import { MONTHLY_PER_BARBER_IN_CENTS, isPlatformAdmin, isVerifiedPlatformAdmin, setupFeeInCents } from "../../../lib/billing";
-import { hasActiveAccess, requireSession } from "../../../lib/organization";
+import { MONTHLY_PER_BARBER_IN_CENTS, setupFeeInCents } from "../../../lib/billing";
+import { hasActiveAccess } from "../../../lib/organization";
 import { prisma } from "../../../lib/prisma";
-import { requireOwnerUnlock } from "../../../lib/owner-key";
+import { requirePlatformOwner } from "../../../lib/owner-key";
 import { formatMoney } from "../../../lib/time";
 import { activateManually, approvePayment, cancelApprovalCode, generateApprovalCode, markSetupPaid, rejectPayment } from "../actions";
 
@@ -19,11 +17,7 @@ const day = (value: Date | null) => value ? new Intl.DateTimeFormat("es-CO", { t
 const REVIEW_LABEL: Record<string, string> = { approved: "Aprobado", rejected: "Rechazado", cancelled: "Código anulado" };
 
 export default async function AdminPaymentsPage() {
-  const session = await requireSession();
-  if (!isPlatformAdmin(session.user.email)) notFound();
-  // El correo de administrador debe estar confirmado antes de dar acceso.
-  if (!isVerifiedPlatformAdmin(session.user)) return <main className="flex min-h-screen items-center justify-center bg-[var(--surface-sunken)] p-6"><div className={`${cardClass} max-w-md p-8`}><p className="eyebrow">Administración</p><h1 className="mt-2 text-[22px] font-semibold">Confirma tu correo</h1><p className="mt-3 text-sm text-[var(--ink-muted)]">Por seguridad, el panel de pagos solo se abre cuando el correo de administrador está confirmado.</p><div className="mt-5"><VerifyEmailNotice email={session.user.email} callbackURL="/admin/pagos" /></div></div></main>;
-  await requireOwnerUnlock(session.user.id, "/admin/pagos");
+  await requirePlatformOwner("/admin/pagos");
   const [pending, reviewed, organizations, codes] = await Promise.all([
     prisma.paymentReport.findMany({ where: { status: "pending" }, include: { organization: { include: { owner: { select: { email: true } } } } }, orderBy: { createdAt: "asc" } }),
     prisma.paymentReport.findMany({ where: { status: { not: "pending" } }, include: { organization: { select: { name: true } } }, orderBy: { reviewedAt: "desc" }, take: 20 }),
@@ -34,7 +28,7 @@ export default async function AdminPaymentsPage() {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "";
 
   return <main className="min-h-screen bg-[var(--surface-sunken)]">
-    <PageHeader eyebrow="Plataforma" title="Pagos de suscripciones" actions={<Link href="/panel" className="inline-flex h-10 items-center rounded-[10px] border border-[var(--line)] px-4 text-sm font-semibold">← Volver al menú principal</Link>} />
+    <PageHeader eyebrow="Plataforma" title="Pagos de suscripciones" actions={<AdminNav current="pagos" />} />
     <div className="mx-auto max-w-[1100px] space-y-6 p-6 lg:p-8">
       <section className={`${cardClass} p-5`}>
         <h2 className="font-semibold">Cómo aprobar un pago</h2>

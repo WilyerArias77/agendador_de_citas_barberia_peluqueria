@@ -21,5 +21,5 @@ export async function unlockOwner(_: { error?: string }, formData: FormData): Pr
 
 export async function lockOwner() {
   (await cookies()).delete({ name: OWNER_COOKIE, path: "/admin" });
-  redirect("/panel");
+  redirect("/admin");
 }

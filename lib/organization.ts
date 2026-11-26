@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { Organization } from "@prisma/client";
 import { auth } from "./auth";
+import { isPlatformAdmin } from "./billing";
 import { prisma } from "./prisma";
 
 export const TRIAL_DAYS = 7;
@@ -28,7 +29,8 @@ export async function getUserOrganization(userId: string) {
 export async function requireOrganization() {
   const session = await requireSession();
   const membership = await getMembership(session.user.id);
-  if (!membership) redirect("/bienvenida");
+  // La cuenta del dueño de la plataforma no tiene barbería: su espacio es /admin.
+  if (!membership) redirect(isPlatformAdmin(session.user.email) ? "/admin" : "/bienvenida");
   const isBarber = membership.role === "barber";
   const barber = isBarber ? await prisma.barber.findFirst({ where: { userId: session.user.id, organizationId: membership.organizationId, active: true } }) : null;
   if (isBarber && !barber) redirect("/acceso?inactivo=1");

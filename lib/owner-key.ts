@@ -1,6 +1,8 @@
 import { createHmac, scryptSync, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { isVerifiedPlatformAdmin } from "./billing";
+import { getSession } from "./organization";
 
 // Clave del dueño de la plataforma: además de ser el administrador (correo en PLATFORM_ADMIN_EMAILS y confirmado),
 // los menús "Plataforma · …" piden una clave única. Solo se guarda su huella (scrypt) en PLATFORM_OWNER_KEY_HASH,
@@ -50,4 +52,13 @@ export async function isOwnerUnlocked(userId: string) {
 // Para las páginas: si no ha ingresado la clave, va a /admin/clave y vuelve a `next` al acertarla.
 export async function requireOwnerUnlock(userId: string, next: string) {
   if (!(await isOwnerUnlocked(userId))) redirect(`/admin/clave?next=${encodeURIComponent(next)}`);
+}
+
+// Páginas de /admin: sesión del dueño de la plataforma (correo confirmado) + clave única.
+// Cualquier otro caso vuelve a /admin, que muestra el inicio de sesión o explica qué falta.
+export async function requirePlatformOwner(next: string) {
+  const session = await getSession();
+  if (!session || !isVerifiedPlatformAdmin(session.user)) redirect("/admin");
+  await requireOwnerUnlock(session.user.id, next);
+  return session;
 }
