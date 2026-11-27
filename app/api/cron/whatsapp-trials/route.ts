@@ -1,10 +1,11 @@
 import { timingSafeEqual } from "node:crypto";
+import { autoCompleteBookings } from "../../../../lib/auto-complete";
 import { logEvent } from "../../../../lib/log";
 import { purgeRateLimits } from "../../../../lib/rate-limit";
 import { disconnectExpiredTrials } from "../../../../lib/whatsapp-access";
 
 // Tarea diaria (vercel.json → crons): desconecta los números de WhatsApp de las pruebas gratis que ya terminaron
-// y borra contadores viejos del límite de peticiones. Vercel la llama con "Authorization: Bearer <CRON_SECRET>".
+// borra contadores viejos del límite de peticiones y marca como atendidas las citas pasadas sin marcar. Vercel la llama con "Authorization: Bearer <CRON_SECRET>".
 // Cerrada por defecto: sin CRON_SECRET configurado nadie puede ejecutarla.
 export const dynamic = "force-dynamic";
 
@@ -23,6 +24,7 @@ export async function GET(request: Request) {
   }
   const disconnected = await disconnectExpiredTrials();
   const purged = await purgeRateLimits();
-  logEvent("info", "cron_whatsapp_trials", { disconnected, purgedRateLimits: purged });
-  return Response.json({ disconnected, purged });
+  const completed = await autoCompleteBookings();
+  logEvent("info", "cron_whatsapp_trials", { disconnected, purgedRateLimits: purged, autoCompleted: completed });
+  return Response.json({ disconnected, purged, completed });
 }

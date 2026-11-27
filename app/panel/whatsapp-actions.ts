@@ -2,7 +2,7 @@
 
 import { randomInt } from "node:crypto";
 import { revalidatePath } from "next/cache";
-import { billableBarbers, licenseTier } from "../../lib/billing";
+import { billableBarbers, licenseTier, planName } from "../../lib/billing";
 import { hasAssistantAccess, requireActiveOwner } from "../../lib/organization";
 import { errorSummary, logEvent } from "../../lib/log";
 import { prisma } from "../../lib/prisma";
@@ -41,7 +41,7 @@ export async function connectWhatsApp(input: { code: string; wabaId: string; pho
     const existing = await prisma.whatsAppConnection.findUnique({ where: { phoneNumberId: phone.id } });
     if (existing && existing.organizationId !== organization.id) return { error: "Ese número ya está conectado a otro negocio de la plataforma." };
     if (!existing && (await prisma.whatsAppConnection.count({ where: { organizationId: organization.id } })) >= limit) {
-      return { error: paid ? `Tu perfil (perfil ${licenseTier(barbers).profile}) permite ${limit === 1 ? "1 número" : `hasta ${limit} números`} de WhatsApp. Desconecta uno para conectar otro.` : "Sin la mensualidad del asistente puedes conectar 1 número de WhatsApp. Paga el asistente para conectar más según tu perfil (2 a 3 barberos: 2 números; 4 o más: 4)." };
+      return { error: paid ? `Tu ${planName(licenseTier(barbers))} permite ${limit === 1 ? "1 número" : `hasta ${limit} números`} de WhatsApp. Desconecta uno para conectar otro.` : "Sin la mensualidad del asistente puedes conectar 1 número de WhatsApp. Paga el asistente para conectar más según tu perfil (2 a 3 barberos: 2 números; 4 o más: 4)." };
     }
     const info = await getPhoneNumber(phone.id, token);
     const displayPhone = info.display_phone_number ?? phone.display_phone_number ?? "";

@@ -17,7 +17,7 @@ const SESSION_RE = /^[A-Za-z0-9_-]{20,40}$/;
 const sessionKey = (sessionId: string) => `web:${sessionId}`;
 
 function greetingInstruction(businessName: string) {
-  return `[El cliente acaba de abrir el chat en la página de reservas. Salúdalo presentándote como el *Agente de citas* de ${businessName}. Usa info_negocio y cuéntale en pocas líneas sobre la barbería: dirección, horario y los servicios con su precio. Ofrécele agendar una cita. No le pidas datos todavía.]`;
+  return `[El cliente acaba de abrir el chat en la página de reservas. Salúdalo en una sola frase corta presentándote como el *Agente de citas* de ${businessName} y pregúntale qué servicio desea. No listes servicios, precios ni horarios a menos que los pida. No uses herramientas para este saludo.]`;
 }
 
 async function history(conversationId: string): Promise<ChatMessage[]> {

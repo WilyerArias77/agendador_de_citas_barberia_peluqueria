@@ -2,7 +2,7 @@ import Link from "next/link";
 import { InlineAction } from "../../../components/action-form";
 import { PageHeader, cardClass } from "../../../components/panel-ui";
 import { WhatsAppConnect } from "../../../components/whatsapp-connect";
-import { ASSISTANT_PER_BARBER_IN_CENTS, billableBarbers, licenseTier } from "../../../lib/billing";
+import { agentName, billableBarbers, licenseTier, planName } from "../../../lib/billing";
 import { hasAssistantAccess, requireOwnerOrganization, trialDaysLeft } from "../../../lib/organization";
 import { prisma } from "../../../lib/prisma";
 import { formatLongDate, formatMoney, formatTime } from "../../../lib/time";
@@ -45,7 +45,7 @@ export default async function WhatsAppPage(props: { searchParams: Promise<{ asis
             : inTrial ? `Incluido en tu prueba gratis${daysLeft !== null ? ` (${daysLeft === 1 ? "queda 1 día" : `quedan ${daysLeft} días`})` : ""}.`
             : "Inactivo: el agente no responde a tus clientes."}
         </p>
-        <p className="mt-1 text-[13px] text-[var(--ink-muted)]">{formatMoney(ASSISTANT_PER_BARBER_IN_CENTS)} al mes por barbero, por transferencia a Nequi.</p>
+        <p className="mt-1 text-[13px] text-[var(--ink-muted)]">{agentName(tier)} ({planName(tier)}): {formatMoney(tier.assistantInCents)} al mes, por transferencia a Nequi.</p>
         {!organization.assistantSuspended && <Link href="/suscripcion#asistente" className="mt-3 inline-flex h-10 items-center rounded-[10px] bg-[var(--accent)] px-4 text-sm font-semibold text-[var(--on-accent)]">{paid ? "Pagar un mes más" : "Activar asistente"}</Link>}
       </section>
       {connections.length === 0 && <p role="status" className="rounded-[10px] border border-[var(--accent)] bg-[var(--accent-soft)] p-4 text-[15px] font-semibold">Para configurar su agente debe conectar su número de WhatsApp Business.</p>}
@@ -53,7 +53,7 @@ export default async function WhatsAppPage(props: { searchParams: Promise<{ asis
         <h2 className="text-[18px] font-semibold">Números de WhatsApp de {organization.name}</h2>
         <p className="mt-1 text-[13px] text-[var(--ink-muted)]">El Agente de citas responde a tus clientes por WhatsApp las 24 horas: informa servicios, precios y horarios, y agenda, cambia o cancela citas en tu calendario. En tu página de reservas ya atiende desde el ícono del barbero, aunque no hayas conectado WhatsApp.</p>
         <p className="mt-3 rounded border border-[var(--line)] bg-[var(--surface)] p-3 text-[13px]">
-          {paid ? `Tu perfil ${tier.profile} (${tier.label}) permite conectar ${limit === 1 ? "1 número" : `hasta ${limit} números`}.` : <>Sin la mensualidad del asistente puedes conectar <b>1 número</b>. {tier.whatsappNumbers > 1 && <><Link href="/suscripcion#asistente" className="font-semibold text-[var(--accent)] underline">Paga el asistente</Link> para conectar hasta {tier.whatsappNumbers} (perfil {tier.profile}).</>}</>}
+          {paid ? `Tu ${planName(tier)} (${tier.label}) permite conectar ${limit === 1 ? "1 número" : `hasta ${limit} números`}.` : <>Sin la mensualidad del asistente puedes conectar <b>1 número</b>. {tier.whatsappNumbers > 1 && <><Link href="/suscripcion#asistente" className="font-semibold text-[var(--accent)] underline">Paga el asistente</Link> para conectar hasta {tier.whatsappNumbers} ({planName(tier)}).</>}</>}
           {tier.whatsappNumbers > 1 && " Todos tus números agendan con cualquiera de tus barberos."}
         </p>
 
@@ -76,7 +76,7 @@ export default async function WhatsAppPage(props: { searchParams: Promise<{ asis
         {pausedChats > 0 && <div className="mt-2"><InlineAction action={resumeAllConversations} label="Devolver los chats al asistente" className="text-[13px] font-semibold text-[var(--accent)]" /></div>}
 
         <div className="mt-5 border-t border-[var(--line)] pt-5">
-          {connections.length >= limit ? <p className="text-[13px] text-[var(--ink-muted)]">{paid ? `Ya conectaste ${limit === 1 ? "el número" : `los ${limit} números`} de tu perfil ${tier.profile}. Desconecta uno para conectar otro.` : tier.whatsappNumbers > 1 ? `Ya conectaste tu número. Paga la mensualidad del asistente para conectar hasta ${tier.whatsappNumbers}.` : "Ya conectaste el número de tu perfil."}</p>
+          {connections.length >= limit ? <p className="text-[13px] text-[var(--ink-muted)]">{paid ? `Ya conectaste ${limit === 1 ? "el número" : `los ${limit} números`} de tu ${planName(tier)}. Desconecta uno para conectar otro.` : tier.whatsappNumbers > 1 ? `Ya conectaste tu número. Paga la mensualidad del asistente para conectar hasta ${tier.whatsappNumbers}.` : "Ya conectaste el número de tu perfil."}</p>
             : signup ? <><p className="text-[13px] text-[var(--ink-muted)]">Se abrirá una ventana de Meta: entra con tu Facebook y escanea el código QR desde la app WhatsApp Business de tu celular. Conservas tu número y tus chats. Si Meta te ofrece agregar un método de pago, puedes elegir “Omitir”.</p>
               <WhatsAppConnect appId={signup.appId} configId={signup.configId} graphVersion={signup.graphVersion} label={connections.length ? `${CONNECT_LABEL} · número ${connections.length + 1}` : CONNECT_LABEL} /></>
             : <p className="text-[13px]">La conexión automática con WhatsApp se está habilitando. Escríbenos a soporte y te ayudamos a conectarlo.</p>}

@@ -12,10 +12,10 @@ export function PageHeader({ eyebrow, title, actions }: { eyebrow: string; title
   </header>;
 }
 
-// Pestañas de Mi negocio: configuración y tablero contable.
-export function BusinessTabs({ active }: { active: "datos" | "tablero" | "gastos" }) {
+// Pestañas de Mi negocio: configuración, dashboard, tableros contables y asistente.
+export function BusinessTabs({ active }: { active: "datos" | "dashboard" | "tablero" | "gastos" | "asistente" }) {
   const tab = (on: boolean) => `shrink-0 rounded-full px-4 py-1.5 text-sm font-semibold ${on ? "bg-[var(--accent)] text-[var(--on-accent)]" : "text-[var(--ink-muted)]"}`;
-  return <nav className="flex max-w-full gap-1 overflow-x-auto rounded-full border border-[var(--line)] bg-[var(--surface-raised)] p-1 sm:w-fit"><Link href="/panel/negocio" className={tab(active === "datos")}>Datos y configuración</Link><Link href="/panel/negocio/tablero" className={tab(active === "tablero")}>Tablero de ingresos</Link><Link href="/panel/negocio/gastos" className={tab(active === "gastos")}>Tablero de gastos</Link></nav>;
+  return <nav className="flex max-w-full gap-1 overflow-x-auto rounded-full border border-[var(--line)] bg-[var(--surface-raised)] p-1 sm:w-fit"><Link href="/panel/negocio" className={tab(active === "datos")}>Datos y configuración</Link><Link href="/panel/negocio/dashboard" className={tab(active === "dashboard")}>Dashboard inteligente</Link><Link href="/panel/negocio/tablero" className={tab(active === "tablero")}>Tablero de ingresos</Link><Link href="/panel/negocio/gastos" className={tab(active === "gastos")}>Tablero de gastos</Link><Link href="/panel/negocio/asistente" className={tab(active === "asistente")}>Asistente</Link></nav>;
 }
 
 const STATUS_STYLES: Record<string, [string, string]> = {

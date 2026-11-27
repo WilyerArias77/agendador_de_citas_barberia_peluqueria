@@ -4,20 +4,23 @@ import { prisma } from "./prisma";
 // Pagos por transferencia: el negocio paga a Nequi y envía la captura por WhatsApp; el dueño de la plataforma
 // confirma el pago y le entrega un código de aprobación de 5 dígitos que el negocio ingresa en /suscripcion.
 // Dos cobros independientes, cada uno con su propio código:
-// - "app": licencia de la aplicación (obligatoria), dura 2 años; precio según el perfil (número de barberos).
-// - "assistant": asistente virtual de WhatsApp (opcional), mensual, $50.000 por barbero.
+// - "app": licencia de la aplicación (obligatoria), dura 2 años; precio según el plan (número de barberos).
+// - "assistant": asistente virtual de WhatsApp (opcional), mensual; precio fijo según el plan.
 
 export const NEQUI_NUMBER = "3001284662";
 export const LICENSE_YEARS = 2;
-export const ASSISTANT_PER_BARBER_IN_CENTS = 5_000_000; // $50.000 COP al mes por barbero
-
+// Planes según los barberos activos. priceInCents: licencia de la app (2 años). assistantInCents: agente, al mes.
 // whatsappNumbers: cuántos números puede conectar al asistente pagado. Todos los números del negocio
-// agendan con cualquiera de sus barberos.
+// agendan con cualquiera de sus barberos. "profile" (A/B/C) es el identificador interno del plan.
 export const LICENSE_TIERS = [
-  { profile: "A", label: "1 barbero", maxBarbers: 1, priceInCents: 30_000_000, whatsappNumbers: 1 },
-  { profile: "B", label: "2 a 3 barberos", maxBarbers: 3, priceInCents: 40_000_000, whatsappNumbers: 2 },
-  { profile: "C", label: "4 o más barberos", maxBarbers: Number.POSITIVE_INFINITY, priceInCents: 50_000_000, whatsappNumbers: 4 }
+  { profile: "A", plan: "Starter", agent: "Mini", label: "1 barbero", maxBarbers: 1, priceInCents: 5_000_000, assistantInCents: 4_000_000, whatsappNumbers: 1 },
+  { profile: "B", plan: "Smart", agent: "Plus", label: "2 a 3 barberos", maxBarbers: 3, priceInCents: 10_000_000, assistantInCents: 6_000_000, whatsappNumbers: 2 },
+  { profile: "C", plan: "Pro", agent: "Business", label: "más de 3 barberos", maxBarbers: Number.POSITIVE_INFINITY, priceInCents: 15_000_000, assistantInCents: 8_000_000, whatsappNumbers: 4 }
 ] as const;
+
+export type LicenseTier = (typeof LICENSE_TIERS)[number];
+export const planName = (tier: LicenseTier) => `Plan ${tier.plan}`;
+export const agentName = (tier: LicenseTier) => `Agente ${tier.agent}`;
 
 export type ChargeKind = "app" | "assistant";
 export const CHARGE_LABEL: Record<ChargeKind, string> = { app: "Licencia de la aplicación (2 años)", assistant: "Asistente virtual de WhatsApp (1 mes)" };
@@ -34,7 +37,7 @@ export async function billableBarbers(organizationId: string) {
 
 export function chargeAmounts(barbers: number) {
   const tier = licenseTier(barbers);
-  return { barbers, tier, licenseInCents: tier.priceInCents, assistantInCents: ASSISTANT_PER_BARBER_IN_CENTS * barbers };
+  return { barbers, tier, licenseInCents: tier.priceInCents, assistantInCents: tier.assistantInCents };
 }
 
 // Lo que cuesta cada cobro hoy, según los barberos activos.

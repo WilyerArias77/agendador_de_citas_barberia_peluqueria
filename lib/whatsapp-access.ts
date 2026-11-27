@@ -7,7 +7,7 @@ import { decryptSecret, unsubscribeAppFromWaba } from "./whatsapp-cloud";
 
 // Reglas de cuántos números de WhatsApp puede conectar cada negocio al asistente virtual.
 // Prueba gratis (o asistente sin pagar): 1 número; se desconecta solo cuando la prueba termina sin licencia.
-// Asistente pagado: según el perfil del negocio (A: 1, B: 2, C: 4).
+// Asistente pagado: según el plan del negocio (Starter: 1, Smart: 2, Pro: 4).
 
 export const WHATSAPP_NUMBERS_TRIAL = 1;
 

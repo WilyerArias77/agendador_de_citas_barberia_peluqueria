@@ -3,7 +3,7 @@ import { InlineAction } from "../../../components/action-form";
 import { AdminNav } from "../../../components/admin-nav";
 import { PageHeader, cardClass } from "../../../components/panel-ui";
 import { WhatsappButton } from "../../../components/whatsapp-button";
-import { ASSISTANT_PER_BARBER_IN_CENTS, CHARGE_LABEL, type ChargeKind, LICENSE_YEARS, chargeAmounts, isChargeKind } from "../../../lib/billing";
+import { CHARGE_LABEL, type ChargeKind, LICENSE_YEARS, agentName, chargeAmounts, isChargeKind, planName } from "../../../lib/billing";
 import { assistantPaid, hasActiveAccess, hasAssistantAccess } from "../../../lib/organization";
 import { prisma } from "../../../lib/prisma";
 import { requirePlatformOwner } from "../../../lib/owner-key";
@@ -120,13 +120,13 @@ export default async function AdminPaymentsPage() {
               <div className="min-w-0"><p className="text-[17px] font-semibold">{organization.name}</p><p className="mt-1 text-[13px] text-[var(--ink-muted)]">{organization.owner.email}{organization.phone ? ` · ${organization.phone}` : ""}</p></div>
               <div className="flex flex-wrap gap-2 text-[12px] font-semibold">
                 <span className="rounded-full border border-[var(--line)] px-3 py-1">{barbers === 1 ? "1 barbero" : `${barbers} barberos`}</span>
-                <span className="rounded-full border border-[var(--accent)] px-3 py-1 text-[var(--accent)]">Perfil {due.tier.profile}</span>
+                <span className="rounded-full border border-[var(--accent)] px-3 py-1 text-[var(--accent)]">{planName(due.tier)}</span>
                 <span className="rounded-full border border-[var(--line)] px-3 py-1">WhatsApp {organization.whatsappConnections.length} de {assistantPaid(organization) ? due.tier.whatsappNumbers : 1}</span>
               </div>
             </div>
 
             <div className="mt-4 grid gap-4 md:grid-cols-2">
-              <ChargePanel title={`Aplicación · licencia ${LICENSE_YEARS} años (obligatoria)`} status={app[0]} tone={app[1]} amount={due.licenseInCents} amountNote={`cada ${LICENSE_YEARS} años · perfil ${due.tier.profile}`}>
+              <ChargePanel title={`Aplicación · licencia ${LICENSE_YEARS} años (obligatoria)`} status={app[0]} tone={app[1]} amount={due.licenseInCents} amountNote={`cada ${LICENSE_YEARS} años · ${planName(due.tier)}`}>
                 <MenuRow step={1} title="Marcar membresía como pagada" hint={`Suma ${LICENSE_YEARS} años de inmediato, sin código.`}>
                   <InlineAction action={addLicenseManually.bind(null, organization.id)} label={`Marcar pagada (+${LICENSE_YEARS} años)`} confirm={`¿Marcar como pagada la licencia de ${organization.name}? Se suman ${LICENSE_YEARS} años.`} className={linkClass} />
                 </MenuRow>
@@ -140,7 +140,7 @@ export default async function AdminPaymentsPage() {
                 </MenuRow>
               </ChargePanel>
 
-              <ChargePanel title="Asistente virtual WhatsApp · mensual (opcional)" status={assistant[0]} tone={assistant[1]} amount={due.assistantInCents} amountNote={`al mes · ${barbers} × ${formatMoney(ASSISTANT_PER_BARBER_IN_CENTS)}`}>
+              <ChargePanel title="Asistente virtual WhatsApp · mensual (opcional)" status={assistant[0]} tone={assistant[1]} amount={due.assistantInCents} amountNote={`al mes · ${agentName(due.tier)}`}>
                 <MenuRow step={1} title="Marcar membresía del agente como pagada" hint="Suma 1 mes de inmediato, sin código.">
                   <InlineAction action={addAssistantManually.bind(null, organization.id)} label="Marcar pagada (+1 mes)" confirm={`¿Marcar como pagado el agente de ${organization.name}? Se suma 1 mes.`} className={linkClass} />
                 </MenuRow>

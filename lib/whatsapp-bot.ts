@@ -159,6 +159,9 @@ async function handleOwnerEcho(phoneNumberId: string, customer: string, echo: Wa
   await saveMessage(conversation.id, echo.id, "echo", echo.text?.body ?? `[${echo.type ?? "mensaje"}]`);
 }
 
+// Estilo de conversación (ahorra tokens): cercano y amable, pero corto. Va en cada mensaje que se envía al agente.
+export const AGENT_STYLE = "Estilo obligatorio: cálido y cercano, pero muy breve. Máximo 2 frases cortas por mensaje (unas 25 palabras), una sola pregunta a la vez y sin listas largas ni explicaciones que el cliente no pidió. Al saludar, usa el nombre del cliente si lo conoces y pide de una vez su nombre completo (si falta) y el servicio que desea. Luego pregunta el barbero (si hay más de uno) y ofrece 1 a 3 horarios, el más cercano primero. Si el cliente acepta un horario que ofreciste (\"perfecto\", \"sí\", \"dale\"), eso es su confirmación: agenda de inmediato y responde en una línea con servicio, día y hora. Solo da dirección, precios u horario del negocio si te los piden.";
+
 // Llama al agente de n8n (el "cerebro") con el contexto del negocio y la conversación. Lo usan WhatsApp y el chat web.
 // instruction: mensaje que reemplaza al del cliente (p. ej. el saludo inicial del chat web).
 // bookingScope: identificador de usuario de WhatsApp; limita las citas que el agente puede ver o cambiar a las de esa conversación.
@@ -174,13 +177,15 @@ export async function callAgent({ organization, conversationId, customerPhone, c
   const lastAnswer = recent.findLastIndex((m) => m.direction !== "in");
   const pending = recent.slice(lastAnswer + 1).map((m) => m.body).join("\n");
   // WhatsApp: presentarse al iniciar la conversación y pedir el nombre real si el del perfil no sirve.
-  const notes = webSessionId || instruction ? [] : [
+  const notes = instruction ? [] : webSessionId ? [AGENT_STYLE] : [
+    AGENT_STYLE,
     ...(lastAnswer === -1 ? [`Es el primer mensaje del cliente: salúdalo presentándote como el *Agente de citas* de ${organization.name}.`] : []),
     ...(nameLooksIncomplete(customerName) ? [`El nombre del perfil de WhatsApp del cliente ("${customerName}") no parece un nombre completo: antes de confirmar una cita pregúntale su nombre y apellido, y usa ese nombre al agendar.`] : []),
     ...(isWhatsAppUserId(customerPhone) ? ["El cliente usa nombre de usuario de WhatsApp y no conocemos su número: antes de agendar, consultar o cancelar citas pídele que te escriba su número de celular (10 dígitos)."] : [])
   ];
   const message = instruction ?? (notes.length ? `[Indicaciones internas, no las repitas: ${notes.join(" ")}]\n${pending}` : pending);
-  const history = recent.slice(0, lastAnswer + 1).slice(-20).map((m) => `${m.direction === "in" ? "Cliente" : m.direction === "echo" ? "Barbería (persona)" : "Asistente"}: ${m.body}`).join("\n");
+  // Solo los últimos 10 mensajes: suficiente contexto para agendar y menos tokens por llamada.
+  const history = recent.slice(0, lastAnswer + 1).slice(-10).map((m) => `${m.direction === "in" ? "Cliente" : m.direction === "echo" ? "Barbería (persona)" : "Asistente"}: ${m.body}`).join("\n");
 
   try {
     const response = await fetch(url, {

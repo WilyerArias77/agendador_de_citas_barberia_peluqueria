@@ -5,7 +5,7 @@ import { AuthLayout, authInputClass } from "../../components/auth-layout";
 import { CopyButton } from "../../components/copy-button";
 import { SignOutButton } from "../../components/sign-out-button";
 import { WhatsappButton } from "../../components/whatsapp-button";
-import { APPROVAL_CODE_DAYS, ASSISTANT_PER_BARBER_IN_CENTS, LICENSE_TIERS, LICENSE_YEARS, NEQUI_NUMBER, amountsDue, formatColombianPhone, supportWhatsapp } from "../../lib/billing";
+import { APPROVAL_CODE_DAYS, LICENSE_TIERS, LICENSE_YEARS, NEQUI_NUMBER, amountsDue, agentName, formatColombianPhone, planName, supportWhatsapp } from "../../lib/billing";
 import { assistantPaid, hasActiveAccess, hasAssistantAccess, requireOrganization, trialDaysLeft } from "../../lib/organization";
 import { formatLongDate, formatMoney } from "../../lib/time";
 import { redeemApprovalCode } from "./actions";
@@ -42,7 +42,7 @@ export default async function SubscriptionPage(props: { searchParams: Promise<{ 
     : assistantPaid(organization) && organization.assistantPaidUntil ? `Activo hasta el ${date(organization.assistantPaidUntil)}.`
     : hasAssistantAccess(organization) ? "Incluido en tu prueba gratis."
     : "Inactivo.";
-  const profile = `Perfil ${due.tier.profile} · ${due.barbers === 1 ? "1 barbero" : `${due.barbers} barberos`}`;
+  const profile = `${planName(due.tier)} · ${due.barbers === 1 ? "1 barbero" : `${due.barbers} barberos`}`;
 
   return <AuthLayout eyebrow="Tu plan" heroTitle="Sigue llenando tu agenda sin perseguir clientes.">
     <p className="eyebrow mt-10 lg:mt-0">{organization.name}</p>
@@ -56,7 +56,7 @@ export default async function SubscriptionPage(props: { searchParams: Promise<{ 
       <p className="mt-1 font-semibold">Licencia de la aplicación · {LICENSE_YEARS} años</p>
       <p className="mt-1 text-[13px] text-[var(--ink-muted)]">Agenda ilimitada, calendario por barbero, clientes, tableros de ingresos y gastos, y página de reservas.</p>
       <table className="mt-4 w-full text-[13px]"><tbody className="divide-y divide-[var(--line)]">
-        {LICENSE_TIERS.map((tier) => <tr key={tier.profile} className={tier.profile === due.tier.profile ? "font-semibold text-[var(--accent)]" : ""}><td className="py-2">Perfil {tier.profile} · {tier.label}</td><td className="tabular py-2 text-right">{formatMoney(tier.priceInCents)} <span className="font-normal text-[var(--ink-muted)]">cada {LICENSE_YEARS} años</span></td></tr>)}
+        {LICENSE_TIERS.map((tier) => <tr key={tier.profile} className={tier.profile === due.tier.profile ? "font-semibold text-[var(--accent)]" : ""}><td className="py-2">{planName(tier)} · {tier.label}</td><td className="tabular py-2 text-right">{formatMoney(tier.priceInCents)} <span className="font-normal text-[var(--ink-muted)]">cada {LICENSE_YEARS} años</span></td></tr>)}
       </tbody></table>
       <p className="mt-4 flex justify-between gap-3 rounded border border-[var(--accent)] bg-[var(--accent-soft)] p-3 text-[13px] font-semibold"><span>Tu licencia · {profile}</span><span className="tabular text-[var(--accent)]">{formatMoney(due.licenseInCents)}</span></p>
     </div>
@@ -64,14 +64,14 @@ export default async function SubscriptionPage(props: { searchParams: Promise<{ 
     <div id="asistente" className="mt-4 rounded-[10px] border border-[var(--line)] bg-[var(--surface)] p-5">
       <p className="text-[12px] font-semibold uppercase tracking-[.06em] text-[var(--accent)]">2 · Opcional</p>
       <p className="mt-1 font-semibold">Asistente virtual de WhatsApp · mensual</p>
-      <p className="mt-1 text-[13px] text-[var(--ink-muted)]">El Agente de citas responde a tus clientes por WhatsApp y en tu página de reservas las 24 horas: agenda, cambia y cancela citas con cualquiera de tus barberos. {formatMoney(ASSISTANT_PER_BARBER_IN_CENTS)} al mes por barbero.</p>
+      <p className="mt-1 text-[13px] text-[var(--ink-muted)]">El Agente de citas responde a tus clientes por WhatsApp y en tu página de reservas las 24 horas: agenda, cambia y cancela citas con cualquiera de tus barberos. Precio mensual fijo según tu plan.</p>
       <table className="mt-3 w-full text-[13px]"><tbody className="divide-y divide-[var(--line)]">
-        {LICENSE_TIERS.map((tier) => <tr key={tier.profile} className={tier.profile === due.tier.profile ? "font-semibold text-[var(--accent)]" : ""}><td className="py-2">Perfil {tier.profile} · {tier.label}</td><td className="py-2 text-right">{tier.whatsappNumbers === 1 ? "1 número de WhatsApp" : `hasta ${tier.whatsappNumbers} números de WhatsApp`}</td></tr>)}
+        {LICENSE_TIERS.map((tier) => <tr key={tier.profile} className={tier.profile === due.tier.profile ? "font-semibold text-[var(--accent)]" : ""}><td className="py-2">{agentName(tier)} · {planName(tier)}<span className="block text-[12px] font-normal text-[var(--ink-muted)]">{tier.whatsappNumbers === 1 ? "1 número de WhatsApp" : `hasta ${tier.whatsappNumbers} números de WhatsApp`}</span></td><td className="tabular py-2 text-right">{formatMoney(tier.assistantInCents)} <span className="font-normal text-[var(--ink-muted)]">al mes</span></td></tr>)}
       </tbody></table>
       <p className="mt-2 text-[13px]">Estado: <span className="font-semibold">{assistantStatus}</span></p>
-      <p className="mt-4 flex justify-between gap-3 rounded border border-[var(--accent)] bg-[var(--accent-soft)] p-3 text-[13px] font-semibold"><span>Tu mensualidad · {due.barbers} × {formatMoney(ASSISTANT_PER_BARBER_IN_CENTS)}</span><span className="tabular text-[var(--accent)]">{formatMoney(due.assistantInCents)}</span></p>
+      <p className="mt-4 flex justify-between gap-3 rounded border border-[var(--accent)] bg-[var(--accent-soft)] p-3 text-[13px] font-semibold"><span>Tu mensualidad · {agentName(due.tier)}</span><span className="tabular text-[var(--accent)]">{formatMoney(due.assistantInCents)}</span></p>
     </div>
-    <p className="mt-2 text-[12px] text-[var(--ink-muted)]">Se cuentan los barberos activos en tu panel (mínimo 1).</p>
+    <p className="mt-2 text-[12px] text-[var(--ink-muted)]">Tu plan se define por los barberos activos en tu panel (mínimo 1).</p>
 
     <h3 className="mt-8 font-semibold">Para realizar el pago sigue estos pasos:</h3>
     <ol className="mt-4 space-y-5 text-sm">

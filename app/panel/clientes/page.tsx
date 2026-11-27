@@ -7,15 +7,22 @@ import { prisma } from "../../../lib/prisma";
 import { formatDateStr } from "../../../lib/time";
 import { createCustomer, deleteCustomer, updateCustomer } from "../actions";
 import { SetupStepFooter } from "../../../components/setup-step-footer";
+import { CustomerCrm, isCrmView } from "../../../components/customer-crm";
+import { loadBookings, summarizeCustomers } from "../../../lib/business-analytics";
+import { todayInZone } from "../../../lib/time";
 
 export const metadata = { title: "Clientes" };
 
-export default async function CustomersPage() {
+export default async function CustomersPage(props: { searchParams: Promise<{ vista?: string; q?: string }> }) {
+  const { vista, q } = await props.searchParams;
   const { organization, isOwner } = await requireOrganization();
   // Los barberos solo registran clientes; la base de datos (ver, modificar, eliminar) es del dueño.
   const customers = isOwner ? await prisma.customer.findMany({ where: { organizationId: organization.id }, orderBy: { createdAt: "desc" }, take: 500 }) : [];
   const short = { day: "numeric", month: "short", year: "numeric" } as const;
   const today = new Date().toISOString().slice(0, 10);
+  // CRM (solo el dueño): todas las citas agrupadas por cliente.
+  const localToday = todayInZone(organization.timezone);
+  const crm = isOwner ? summarizeCustomers(await loadBookings(organization.id, organization.timezone), customers, localToday) : [];
 
   return <main className="min-h-screen bg-[var(--surface-sunken)]">
     <PageHeader eyebrow="Base de datos" title="Clientes" />
@@ -25,6 +32,8 @@ export default async function CustomersPage() {
         <p className="mt-1 text-[13px] text-[var(--ink-muted)]">Los clientes también pueden registrarse solos desde la página de reservas. El registro es opcional y no es necesario para reservar.{isOwner ? "" : " Los datos registrados solo los ve y modifica el administrador."}</p>
         <div className="mt-4"><CustomerSignup label="+ Crear cliente" action={createCustomer} businessName={organization.name} policyUrl={policyUrlFor(organization)} internal /></div>
       </section>
+
+      {isOwner && <CustomerCrm customers={crm} today={localToday} timezone={organization.timezone} view={isCrmView(vista) ? vista : "todos"} query={typeof q === "string" ? q.slice(0, 60) : ""} />}
 
       {isOwner && <section className={`${cardClass} overflow-hidden`}>
         <div className="flex items-center justify-between border-b border-[var(--line)] px-5 py-3"><h2 className="font-semibold">Clientes registrados</h2><span className="text-[13px] text-[var(--ink-muted)]">{customers.length}</span></div>
