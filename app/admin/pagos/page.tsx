@@ -37,7 +37,14 @@ function ChargePanel({ title, status, tone, amount, amountNote, children }: { ti
     <p className="text-[12px] font-semibold uppercase tracking-[.06em] text-[var(--ink-muted)]">{title}</p>
     <p className={`mt-1 font-semibold ${toneClass[tone]}`}>{status}</p>
     <p className="mt-2 text-[13px]"><span className="tabular font-semibold text-[var(--accent)]">{formatMoney(amount)}</span> <span className="text-[var(--ink-muted)]">{amountNote}</span></p>
-    <div className="mt-3 space-y-3 border-t border-[var(--line)] pt-3">{children}</div>
+    <div className="mt-3 space-y-2 border-t border-[var(--line)] pt-3">{children}</div>
+  </div>;
+}
+
+function MenuRow({ step, title, hint, children }: { step: number; title: string; hint: string; children: React.ReactNode }) {
+  return <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 rounded-[8px] border border-[var(--line)] p-3">
+    <div className="min-w-0 flex-1"><p className="text-[13px] font-semibold">{step}. {title}</p><p className="mt-0.5 text-[12px] text-[var(--ink-muted)]">{hint}</p></div>
+    <div className="shrink-0">{children}</div>
   </div>;
 }
 
@@ -73,7 +80,7 @@ export default async function AdminPaymentsPage() {
           <li>Pulsa <b>Enviar por WhatsApp</b> para mandarle el código de 5 dígitos.</li>
           <li>El negocio ingresa el código en “Activa tu plan”: la aplicación suma {LICENSE_YEARS} años y el asistente suma 1 mes. El código se usa una sola vez y vence en 7 días.</li>
         </ol>
-        <p className="mt-3 text-[12px] text-[var(--ink-muted)]">“Deshabilitar” apaga el servicio aunque esté pagado (no borra lo pagado). Sin la aplicación activa, el asistente tampoco responde.</p>
+        <p className="mt-3 text-[12px] text-[var(--ink-muted)]">Si prefieres no usar código, pulsa <b>Marcar pagada</b>. “Desactivar” apaga el servicio aunque esté pagado (no borra lo pagado). Sin la aplicación activa, el asistente tampoco responde.</p>
       </section>
 
       {pending.length > 0 && <section className={`${cardClass} overflow-hidden`}>
@@ -120,24 +127,32 @@ export default async function AdminPaymentsPage() {
 
             <div className="mt-4 grid gap-4 md:grid-cols-2">
               <ChargePanel title={`Aplicación · licencia ${LICENSE_YEARS} años (obligatoria)`} status={app[0]} tone={app[1]} amount={due.licenseInCents} amountNote={`cada ${LICENSE_YEARS} años · perfil ${due.tier.profile}`}>
-                <CodeBlock code={codeFor(organization.id, "app")} organizationId={organization.id} organizationName={organization.name} phone={organization.phone} kind="app" amount={due.licenseInCents} appUrl={appUrl} />
-                <div className="flex flex-wrap gap-x-5 gap-y-2">
-                  <InlineAction action={addLicenseManually.bind(null, organization.id)} label={`Sumar ${LICENSE_YEARS} años`} confirm={`¿Sumar ${LICENSE_YEARS} años de licencia a ${organization.name} sin código?`} className={linkClass} />
+                <MenuRow step={1} title="Marcar membresía como pagada" hint={`Suma ${LICENSE_YEARS} años de inmediato, sin código.`}>
+                  <InlineAction action={addLicenseManually.bind(null, organization.id)} label={`Marcar pagada (+${LICENSE_YEARS} años)`} confirm={`¿Marcar como pagada la licencia de ${organization.name}? Se suman ${LICENSE_YEARS} años.`} className={linkClass} />
+                </MenuRow>
+                <MenuRow step={2} title="Activar o desactivar la membresía" hint={organization.appSuspended ? "Desactivada: el negocio no entra a su panel ni recibe reservas." : "Desactivar bloquea el panel y las reservas sin borrar lo pagado."}>
                   {organization.appSuspended
-                    ? <InlineAction action={setAppEnabled.bind(null, organization.id, true)} label="Habilitar aplicación" className={linkClass} />
-                    : <InlineAction action={setAppEnabled.bind(null, organization.id, false)} label="Deshabilitar aplicación" confirm={`${organization.name} no podrá entrar a su panel ni recibir reservas. ¿Continuar?`} className={dangerClass} />}
-                </div>
+                    ? <InlineAction action={setAppEnabled.bind(null, organization.id, true)} label="Activar membresía" className={linkClass} />
+                    : <InlineAction action={setAppEnabled.bind(null, organization.id, false)} label="Desactivar membresía" confirm={`${organization.name} no podrá entrar a su panel ni recibir reservas. ¿Continuar?`} className={dangerClass} />}
+                </MenuRow>
+                <MenuRow step={3} title="Código para activar la membresía" hint="El negocio lo ingresa en “Activa tu plan” y se suman los años.">
+                  <CodeBlock code={codeFor(organization.id, "app")} organizationId={organization.id} organizationName={organization.name} phone={organization.phone} kind="app" amount={due.licenseInCents} appUrl={appUrl} />
+                </MenuRow>
               </ChargePanel>
 
               <ChargePanel title="Asistente virtual WhatsApp · mensual (opcional)" status={assistant[0]} tone={assistant[1]} amount={due.assistantInCents} amountNote={`al mes · ${barbers} × ${formatMoney(ASSISTANT_PER_BARBER_IN_CENTS)}`}>
-                <CodeBlock code={codeFor(organization.id, "assistant")} organizationId={organization.id} organizationName={organization.name} phone={organization.phone} kind="assistant" amount={due.assistantInCents} appUrl={appUrl} />
-                <div className="flex flex-wrap gap-x-5 gap-y-2">
-                  <InlineAction action={addAssistantManually.bind(null, organization.id)} label="Sumar 1 mes" confirm={`¿Sumar 1 mes del asistente a ${organization.name} sin código?`} className={linkClass} />
+                <MenuRow step={1} title="Marcar membresía del agente como pagada" hint="Suma 1 mes de inmediato, sin código.">
+                  <InlineAction action={addAssistantManually.bind(null, organization.id)} label="Marcar pagada (+1 mes)" confirm={`¿Marcar como pagado el agente de ${organization.name}? Se suma 1 mes.`} className={linkClass} />
+                </MenuRow>
+                <MenuRow step={2} title="Activar o desactivar el agente" hint={organization.assistantSuspended ? "Desactivado: no responde en WhatsApp ni en la página." : "Desactivar lo apaga en todos los números sin borrar lo pagado."}>
                   {organization.assistantSuspended
-                    ? <InlineAction action={setAssistantEnabled.bind(null, organization.id, true)} label="Habilitar asistente" className={linkClass} />
-                    : <InlineAction action={setAssistantEnabled.bind(null, organization.id, false)} label="Deshabilitar asistente" confirm={`El asistente de ${organization.name} dejará de responder en WhatsApp y en su página. ¿Continuar?`} className={dangerClass} />}
-                </div>
-                <div>
+                    ? <InlineAction action={setAssistantEnabled.bind(null, organization.id, true)} label="Activar agente" className={linkClass} />
+                    : <InlineAction action={setAssistantEnabled.bind(null, organization.id, false)} label="Desactivar agente" confirm={`El asistente de ${organization.name} dejará de responder en WhatsApp y en su página. ¿Continuar?`} className={dangerClass} />}
+                </MenuRow>
+                <MenuRow step={3} title="Código para activar el agente" hint="El negocio lo ingresa en “Activa tu plan” y se suma 1 mes.">
+                  <CodeBlock code={codeFor(organization.id, "assistant")} organizationId={organization.id} organizationName={organization.name} phone={organization.phone} kind="assistant" amount={due.assistantInCents} appUrl={appUrl} />
+                </MenuRow>
+                <div className="pt-2">
                   <p className="text-[12px] font-semibold uppercase tracking-[.06em] text-[var(--ink-muted)]">Números conectados</p>
                   {organization.whatsappConnections.length === 0 ? <p className="mt-1 text-[13px] text-[var(--ink-muted)]">Ninguno todavía.</p>
                     : <ul className="mt-2 space-y-2">{organization.whatsappConnections.map((connection) => <NumberRow key={connection.id} connection={connection} />)}</ul>}
