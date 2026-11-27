@@ -20,7 +20,7 @@ export type BookingRow = {
   date: string; // fecha local del negocio, YYYY-MM-DD
 };
 
-export type ExpenseRow = { date: string; description: string; supplier: string; responsible: string; total: number };
+export type ExpenseRow = { date: string; description: string; supplier: string; responsible: string; category: string; total: number };
 
 // Últimos 10 dígitos: "+57 300 123 4567" y "3001234567" son el mismo cliente.
 export const customerKey = (phone: string) => phone.replace(/\D/g, "").slice(-10) || phone;
@@ -42,7 +42,7 @@ export async function loadBookings(organizationId: string, timeZone: string): Pr
 }
 
 export async function loadExpenses(organizationId: string): Promise<ExpenseRow[]> {
-  return prisma.expense.findMany({ where: { organizationId }, select: { date: true, description: true, supplier: true, responsible: true, total: true }, orderBy: { date: "desc" }, take: MAX_ROWS });
+  return prisma.expense.findMany({ where: { organizationId }, select: { date: true, description: true, supplier: true, responsible: true, category: true, total: true }, orderBy: { date: "desc" }, take: MAX_ROWS });
 }
 
 // Los gastos se guardan en pesos; las citas en centavos. Todo el análisis trabaja en centavos.

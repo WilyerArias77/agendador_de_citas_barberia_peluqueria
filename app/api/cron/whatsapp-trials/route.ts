@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { autoCompleteBookings } from "../../../../lib/auto-complete";
-import { logEvent } from "../../../../lib/log";
+import { logEvent, purgeAuditLog } from "../../../../lib/log";
 import { purgeRateLimits } from "../../../../lib/rate-limit";
 import { disconnectExpiredTrials } from "../../../../lib/whatsapp-access";
 
@@ -25,6 +25,7 @@ export async function GET(request: Request) {
   const disconnected = await disconnectExpiredTrials();
   const purged = await purgeRateLimits();
   const completed = await autoCompleteBookings();
-  logEvent("info", "cron_whatsapp_trials", { disconnected, purgedRateLimits: purged, autoCompleted: completed });
-  return Response.json({ disconnected, purged, completed });
+  const purgedLogs = await purgeAuditLog();
+  logEvent("info", "cron_whatsapp_trials", { disconnected, purgedRateLimits: purged, autoCompleted: completed, purgedAuditLogs: purgedLogs });
+  return Response.json({ disconnected, purged, completed, purgedLogs });
 }

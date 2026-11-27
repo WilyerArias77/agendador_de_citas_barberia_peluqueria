@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { parseExpenseCategory } from "../../lib/expenses";
 import { redirect } from "next/navigation";
 import type { BookingFormState } from "../../components/booking-picker";
 import { generateApiKey } from "../../lib/agent-api";
@@ -271,6 +272,7 @@ export async function createExpense(_state: ActionState, formData: FormData): Pr
   const unitPrice = Number(text(formData, "unitPrice", 20).replace(/[^\d]/g, ""));
   const supplier = text(formData, "supplier", 120);
   const responsible = text(formData, "responsible", 120);
+  const category = parseExpenseCategory(formData.get("category"));
   if (!isValidDate(date)) return { error: "Elige la fecha del gasto." };
   if (description.length < 2) return { error: "Escribe la descripción del gasto." };
   if (!Number.isFinite(quantity) || quantity <= 0 || quantity > 1_000_000) return { error: "La cantidad debe ser un número mayor que 0." };
@@ -279,7 +281,7 @@ export async function createExpense(_state: ActionState, formData: FormData): Pr
   if (total > 2_000_000_000) return { error: "El total es demasiado alto. Revisa la cantidad y el valor." };
   if (supplier.length < 2) return { error: "Escribe el proveedor." };
   if (responsible.length < 2) return { error: "Escribe el responsable." };
-  await prisma.expense.create({ data: { organizationId: organization.id, date, description, quantity: Math.round(quantity * 100) / 100, unitPrice, total, supplier, responsible, createdByUserId: session.user.id } });
+  await prisma.expense.create({ data: { organizationId: organization.id, date, description, quantity: Math.round(quantity * 100) / 100, unitPrice, total, supplier, responsible, category, createdByUserId: session.user.id } });
   revalidatePath("/panel/negocio/gastos");
   return { success: `Gasto registrado: ${description}.` };
 }

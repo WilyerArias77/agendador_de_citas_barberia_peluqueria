@@ -210,6 +210,8 @@ model Expense {
   total           Int
   supplier        String
   responsible     String
+  // Opcional: Productos, Arriendo, etc. (ver EXPENSE_CATEGORIES en lib/expenses.ts). "" = sin categoría.
+  category        String       @default("")
   createdByUserId String?
   createdAt       DateTime     @default(now())
   updatedAt       DateTime     @updatedAt
@@ -263,6 +265,17 @@ model Booking {
   @@index([barberId])
   @@index([serviceId])
   @@index([webSessionId])
+}
+
+// Registro de auditoría (seguridad y operación). Se conserva 90 días. Sin datos personales ni secretos.
+model AuditLog {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  level     String
+  event     String
+  data      Json     @default("{}")
+  @@index([createdAt])
+  @@index([event, createdAt])
 }
 
 model RateLimit {

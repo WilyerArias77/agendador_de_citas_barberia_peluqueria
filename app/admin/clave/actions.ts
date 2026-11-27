@@ -8,7 +8,7 @@ import { OWNER_COOKIE, OWNER_UNLOCK_HOURS, checkOwnerKey, ownerUnlockToken } fro
 import { logEvent } from "../../../lib/log";
 import { isRateLimited } from "../../../lib/rate-limit";
 
-const SAFE_NEXT = new Set(["/admin/pagos", "/admin/whatsapp"]);
+const SAFE_NEXT = new Set(["/admin/pagos", "/admin/whatsapp", "/admin/registros"]);
 
 export async function unlockOwner(_: { error?: string }, formData: FormData): Promise<{ error?: string }> {
   const session = await requireSession();

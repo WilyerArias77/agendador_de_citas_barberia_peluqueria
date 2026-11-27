@@ -110,12 +110,14 @@ export function answerQuestion(question: string, data: { bookings: BookingRow[];
     const total = list.reduce((sum, e) => sum + expenseCents(e), 0);
     const term = expenseTerm(text);
     if (term) {
-      const matches = list.filter((e) => normalize(`${e.description} ${e.supplier}`).includes(term.search));
+      const matches = list.filter((e) => normalize(`${e.category} ${e.description} ${e.supplier}`).includes(term.search));
       if (matches.length) return `${capital(p.label)} gastaste ${formatMoney(matches.reduce((sum, e) => sum + expenseCents(e), 0))} en ${term.label} (${plural(matches.length, "registro", "registros")}). Tus gastos totales fueron ${formatMoney(total)}.`;
-      return `${capital(p.label)} no encontré gastos que mencionen “${term.label}” en la descripción o el proveedor. Tus gastos totales fueron ${formatMoney(total)} (${plural(list.length, "registro", "registros")}).`;
+      return `${capital(p.label)} no encontré gastos de “${term.label}” (busco en la categoría, la descripción y el proveedor). Tus gastos totales fueron ${formatMoney(total)} (${plural(list.length, "registro", "registros")}).`;
     }
     const top = countBy(list, (e) => e.supplier || e.description, expenseCents).sort((a, b) => b.total - a.total)[0];
-    return `${capital(p.label)} gastaste ${formatMoney(total)} en ${plural(list.length, "registro", "registros")}.${top ? ` El mayor gasto fue con ${top.label}: ${formatMoney(top.total)}.` : ""}`;
+    const categories = countBy(list.filter((e) => e.category), (e) => e.category, expenseCents).sort((a, b) => b.total - a.total).slice(0, 3);
+    const byCategory = categories.length ? ` Por categoría: ${categories.map((c) => `${c.label} ${formatMoney(c.total)}`).join(", ")}.` : "";
+    return `${capital(p.label)} gastaste ${formatMoney(total)} en ${plural(list.length, "registro", "registros")}.${top ? ` El mayor gasto fue con ${top.label}: ${formatMoney(top.total)}.` : ""}${byCategory}`;
   }
   // Servicio más vendido
   if (has(text, "servicio")) {

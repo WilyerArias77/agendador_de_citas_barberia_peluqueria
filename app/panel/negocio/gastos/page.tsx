@@ -5,6 +5,7 @@ import { requireOwnerOrganization } from "../../../../lib/organization";
 import { prisma } from "../../../../lib/prisma";
 import { addDays, formatDateStr, formatMoney, isValidDate, todayInZone, zonedToUtc } from "../../../../lib/time";
 import { createExpense, deleteExpense } from "../../actions";
+import { UNCATEGORIZED } from "../../../../lib/expenses";
 
 export const metadata = { title: "Tablero de gastos" };
 
@@ -61,6 +62,7 @@ export default async function ExpensesPage(props: { searchParams: Promise<{ desd
     .sort((a, b) => a.label.localeCompare(b.label))
     .map((row) => ({ ...row, label: byMonth ? formatDateStr(`${row.label}-01`, { month: "long", year: "numeric" }) : formatDateStr(row.label, { weekday: "short", day: "numeric", month: "short" }) }));
   const bySupplier = groupTotals(expenses, (expense) => expense.supplier, (expense) => expense.total).sort((a, b) => b.total - a.total).slice(0, 8);
+  const byCategory = groupTotals(expenses, (expense) => expense.category || UNCATEGORIZED, (expense) => expense.total).sort((a, b) => b.total - a.total);
   const byResponsible = groupTotals(expenses, (expense) => expense.responsible, (expense) => expense.total).sort((a, b) => b.total - a.total).slice(0, 8);
   const label = `${formatDateStr(from, { day: "numeric", month: "short", year: "numeric" })} – ${formatDateStr(to, { day: "numeric", month: "short", year: "numeric" })}`;
 
@@ -101,6 +103,7 @@ export default async function ExpensesPage(props: { searchParams: Promise<{ desd
       </section>
 
       <Bars eyebrow="Evolución" title={byMonth ? "Gastos por mes" : "Gastos por día"} rows={timeline} empty="No hay gastos en este periodo." />
+      <Bars eyebrow="Categorías" title="Gastos por categoría" rows={byCategory} empty="Sin gastos en este periodo." />
       <div className="grid gap-6 md:grid-cols-2">
         <Bars eyebrow="Proveedores" title="Gastos por proveedor" rows={bySupplier} empty="Sin proveedores en este periodo." />
         <Bars eyebrow="Responsables" title="Gastos por responsable" rows={byResponsible} empty="Sin responsables en este periodo." />
@@ -109,8 +112,8 @@ export default async function ExpensesPage(props: { searchParams: Promise<{ desd
       <section className={`${cardClass} overflow-hidden`}>
         <div className="border-b border-[var(--line)] px-5 py-3"><h2 className="font-semibold">Detalle de gastos</h2></div>
         {expenses.length === 0 ? <p className="p-5 text-[13px] text-[var(--ink-muted)]">No hay gastos registrados en este periodo.</p>
-          : <div className="overflow-x-auto"><table className="w-full min-w-[860px] text-left text-sm">
-            <thead className="text-[12px] uppercase tracking-[.06em] text-[var(--ink-muted)]"><tr className="border-b border-[var(--line)]"><th className="px-4 py-3 font-semibold">Fecha</th><th className="px-4 py-3 font-semibold">Descripción</th><th className="px-4 py-3 text-right font-semibold">Cantidad</th><th className="px-4 py-3 text-right font-semibold">Valor compra</th><th className="px-4 py-3 text-right font-semibold">Total</th><th className="px-4 py-3 font-semibold">Proveedor</th><th className="px-4 py-3 font-semibold">Responsable</th><th className="px-4 py-3" /></tr></thead>
+          : <div className="overflow-x-auto"><table className="w-full min-w-[980px] text-left text-sm">
+            <thead className="text-[12px] uppercase tracking-[.06em] text-[var(--ink-muted)]"><tr className="border-b border-[var(--line)]"><th className="px-4 py-3 font-semibold">Fecha</th><th className="px-4 py-3 font-semibold">Descripción</th><th className="px-4 py-3 text-right font-semibold">Cantidad</th><th className="px-4 py-3 text-right font-semibold">Valor compra</th><th className="px-4 py-3 text-right font-semibold">Total</th><th className="px-4 py-3 font-semibold">Categoría</th><th className="px-4 py-3 font-semibold">Proveedor</th><th className="px-4 py-3 font-semibold">Responsable</th><th className="px-4 py-3" /></tr></thead>
             <tbody className="divide-y divide-[var(--line)]">
               {expenses.map((expense) => <tr key={expense.id}>
                 <td className="tabular whitespace-nowrap px-4 py-3">{ddmmyyyy(expense.date)}</td>
@@ -118,6 +121,7 @@ export default async function ExpensesPage(props: { searchParams: Promise<{ desd
                 <td className="tabular px-4 py-3 text-right">{expense.quantity.toLocaleString("es-CO")}</td>
                 <td className="tabular px-4 py-3 text-right">{pesos(expense.unitPrice)}</td>
                 <td className="tabular px-4 py-3 text-right font-semibold">{pesos(expense.total)}</td>
+                <td className="px-4 py-3 text-[var(--ink-muted)]">{expense.category || "—"}</td>
                 <td className="px-4 py-3">{expense.supplier}</td>
                 <td className="px-4 py-3">{expense.responsible}</td>
                 <td className="px-4 py-3 text-right"><InlineAction action={deleteExpense.bind(null, expense.id)} label="Eliminar" confirm={`¿Eliminar el gasto "${expense.description}"?`} className="text-[13px] font-semibold text-[var(--danger)]" /></td>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { EXPENSE_CATEGORIES } from "../lib/expenses";
 import { fieldClass } from "./panel-ui";
 
 const money = (value: number) => new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(value);
@@ -29,6 +30,7 @@ export function ExpenseFields({ today }: { today: string }) {
     <label className="block text-sm font-medium">Valor de la compra<input name="unitPrice" type="number" required min="1" step="1" inputMode="numeric" value={unitPrice} onChange={(event) => setUnitPrice(event.target.value)} placeholder="25000" className={fieldClass} /></label>
     <div className="text-sm font-medium">Total<p className="tabular mt-2 rounded border border-[var(--line)] bg-[var(--surface-sunken)] px-3 py-2.5 text-sm font-semibold text-[var(--accent)]">{money(total)}</p><span className="mt-1 block text-[12px] font-normal text-[var(--ink-muted)]">Cantidad × valor de la compra</span></div>
     <label className="block text-sm font-medium">Proveedor<input name="supplier" required minLength={2} maxLength={120} placeholder="Distribuidora El Barbero" className={fieldClass} /></label>
+    <label className="block text-sm font-medium">Categoría (opcional)<select name="category" defaultValue="" className={fieldClass}><option value="">Sin categoría</option>{EXPENSE_CATEGORIES.map((category) => <option key={category} value={category}>{category}</option>)}</select></label>
     <label className="block text-sm font-medium">Responsable<input name="responsible" required minLength={2} maxLength={120} placeholder="Nombre de quien compró" className={fieldClass} /></label>
   </div>;
 }
