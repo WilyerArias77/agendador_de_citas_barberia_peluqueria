@@ -1,5 +1,6 @@
 import { after } from "next/server";
 import { handleWebhookPayload, type WebhookPayload } from "../../../../lib/whatsapp-bot";
+import { logEvent } from "../../../../lib/log";
 import { verifyMetaSignature } from "../../../../lib/whatsapp-cloud";
 
 // Webhook único de la plataforma: Meta envía aquí los mensajes de TODOS los negocios conectados.
@@ -19,7 +20,10 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const raw = await request.text();
   // Solo se aceptan mensajes firmados por Meta con el secreto de la app.
-  if (!verifyMetaSignature(raw, request.headers.get("x-hub-signature-256"))) return new Response("Invalid signature", { status: 401 });
+  if (!verifyMetaSignature(raw, request.headers.get("x-hub-signature-256"))) {
+    logEvent("warn", "webhook_invalid_signature", {});
+    return new Response("Invalid signature", { status: 401 });
+  }
   let payload: WebhookPayload;
   try {
     payload = JSON.parse(raw) as WebhookPayload;

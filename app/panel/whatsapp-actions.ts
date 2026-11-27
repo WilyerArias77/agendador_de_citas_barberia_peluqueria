@@ -4,6 +4,7 @@ import { randomInt } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { billableBarbers, licenseTier } from "../../lib/billing";
 import { hasAssistantAccess, requireActiveOwner } from "../../lib/organization";
+import { errorSummary, logEvent } from "../../lib/log";
 import { prisma } from "../../lib/prisma";
 import { claimTrialNumber, isPaidPlan, removeConnection, whatsappNumberLimit } from "../../lib/whatsapp-access";
 import { GraphError, encryptSecret, exchangeSignupCode, getPhoneNumber, isWhatsAppPlatformReady, listWabaPhones, registerPhone, subscribeAppToWaba } from "../../lib/whatsapp-cloud";
@@ -61,7 +62,7 @@ export async function connectWhatsApp(input: { code: string; wabaId: string; pho
     const data = { organizationId: organization.id, wabaId: input.wabaId, displayPhone, verifiedName: info.verified_name ?? "", accessTokenEnc: encryptSecret(token), pinEnc, mode, status: "active", lastError: "" };
     await prisma.whatsAppConnection.upsert({ where: { phoneNumberId: phone.id }, create: { phoneNumberId: phone.id, ...data }, update: data });
   } catch (error) {
-    console.error("[whatsapp] error conectando", error);
+    logEvent("error", "whatsapp_connect_failed", { organizationId: organization.id, detail: errorSummary(error) });
     return { error: friendly(error) };
   }
   revalidatePath(PAGE);

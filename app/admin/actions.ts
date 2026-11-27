@@ -5,12 +5,18 @@ import { revalidatePath } from "next/cache";
 import { notFound } from "next/navigation";
 import { APPROVAL_CODE_DAYS, type ChargeKind, activateCharge, addAssistantMonth, addLicensePeriod, amountsDue, isChargeKind, isVerifiedPlatformAdmin } from "../../lib/billing";
 import { requireSession } from "../../lib/organization";
+import { logEvent } from "../../lib/log";
 import { prisma } from "../../lib/prisma";
 import { isOwnerUnlocked } from "../../lib/owner-key";
 
-async function requireAdmin() {
+// Toda acción de la plataforma queda registrada (auditoría): quién, qué y sobre qué registro.
+async function requireAdmin(action: string, target: string) {
   const session = await requireSession();
-  if (!isVerifiedPlatformAdmin(session.user) || !(await isOwnerUnlocked(session.user.id))) notFound();
+  if (!isVerifiedPlatformAdmin(session.user) || !(await isOwnerUnlocked(session.user.id))) {
+    logEvent("warn", "admin_denied", { action, userId: session.user.id });
+    notFound();
+  }
+  logEvent("info", "admin_action", { action, target, userId: session.user.id });
   return session;
 }
 
@@ -20,7 +26,7 @@ function refresh() {
 }
 
 export async function approvePayment(reportId: string) {
-  await requireAdmin();
+  await requireAdmin("approvePayment", reportId);
   // Solo un aprobado por reporte, aunque se haga doble clic.
   const report = await prisma.paymentReport.findUnique({ where: { id: reportId } });
   const claimed = await prisma.paymentReport.updateMany({ where: { id: reportId, status: "pending" }, data: { status: "approved", reviewedAt: new Date() } });
@@ -29,7 +35,7 @@ export async function approvePayment(reportId: string) {
 }
 
 export async function rejectPayment(reportId: string) {
-  await requireAdmin();
+  await requireAdmin("rejectPayment", reportId);
   await prisma.paymentReport.updateMany({ where: { id: reportId, status: "pending" }, data: { status: "rejected", reviewedAt: new Date() } });
   refresh();
 }
@@ -37,7 +43,7 @@ export async function rejectPayment(reportId: string) {
 // Pago confirmado en Nequi: genera el código de 5 dígitos de ese cobro (licencia o asistente) que el dueño envía por WhatsApp.
 // Un solo código vigente por negocio y por cobro; generar uno nuevo anula el anterior del mismo cobro.
 export async function generateApprovalCode(organizationId: string, kind: ChargeKind) {
-  await requireAdmin();
+  await requireAdmin("generateApprovalCode", organizationId);
   if (!isChargeKind(kind)) return;
   const organization = await prisma.organization.findUnique({ where: { id: organizationId } });
   if (!organization) return;
@@ -54,33 +60,33 @@ export async function generateApprovalCode(organizationId: string, kind: ChargeK
 }
 
 export async function cancelApprovalCode(reportId: string) {
-  await requireAdmin();
+  await requireAdmin("cancelApprovalCode", reportId);
   await prisma.paymentReport.updateMany({ where: { id: reportId, status: "code_sent" }, data: { status: "cancelled", reviewedAt: new Date() } });
   refresh();
 }
 
 // Para pagos recibidos sin código (p. ej. confirmados solo por WhatsApp).
 export async function addLicenseManually(organizationId: string) {
-  await requireAdmin();
+  await requireAdmin("addLicenseManually", organizationId);
   await addLicensePeriod(organizationId);
   refresh();
 }
 
 export async function addAssistantManually(organizationId: string) {
-  await requireAdmin();
+  await requireAdmin("addAssistantManually", organizationId);
   await addAssistantMonth(organizationId);
   refresh();
 }
 
 // Habilitar / deshabilitar cada servicio sin tocar lo pagado.
 export async function setAppEnabled(organizationId: string, enabled: boolean) {
-  await requireAdmin();
+  await requireAdmin("setAppEnabled", organizationId);
   await prisma.organization.update({ where: { id: organizationId }, data: { appSuspended: !enabled } });
   refresh();
 }
 
 export async function setAssistantEnabled(organizationId: string, enabled: boolean) {
-  await requireAdmin();
+  await requireAdmin("setAssistantEnabled", organizationId);
   await prisma.organization.update({ where: { id: organizationId }, data: { assistantSuspended: !enabled } });
   refresh();
 }
@@ -88,14 +94,14 @@ export async function setAssistantEnabled(organizationId: string, enabled: boole
 // ---------- Soporte del asistente de WhatsApp ----------
 
 export async function setConnectionAgent(connectionId: string, enabled: boolean) {
-  await requireAdmin();
+  await requireAdmin("setConnectionAgent", connectionId);
   await prisma.whatsAppConnection.update({ where: { id: connectionId }, data: { agentEnabled: enabled } });
   refresh();
 }
 
 // Tras corregir un problema (p. ej. permisos en Meta), vuelve a intentar con el mismo token.
 export async function resetConnectionError(connectionId: string) {
-  await requireAdmin();
+  await requireAdmin("resetConnectionError", connectionId);
   await prisma.whatsAppConnection.update({ where: { id: connectionId }, data: { status: "active", lastError: "" } });
   refresh();
 }

@@ -2,6 +2,7 @@ import type { Organization, WhatsAppConnection } from "@prisma/client";
 import { licenseTier } from "./billing";
 import { assistantPaid } from "./organization";
 import { prisma } from "./prisma";
+import { errorSummary, logEvent } from "./log";
 import { decryptSecret, unsubscribeAppFromWaba } from "./whatsapp-cloud";
 
 // Reglas de cuántos números de WhatsApp puede conectar cada negocio al asistente virtual.
@@ -53,7 +54,7 @@ export async function removeConnection(connection: WhatsAppConnection) {
     try {
       await unsubscribeAppFromWaba(connection.wabaId, decryptSecret(connection.accessTokenEnc));
     } catch (error) {
-      console.error("[whatsapp] no se pudo quitar la suscripción en Meta", error);
+      logEvent("error", "whatsapp_unsubscribe_failed", { connectionId: connection.id, detail: errorSummary(error) });
     }
   }
   await prisma.whatsAppConnection.deleteMany({ where: { id: connection.id } });

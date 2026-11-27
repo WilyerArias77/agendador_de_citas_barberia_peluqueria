@@ -2,6 +2,7 @@ import { Prisma, type Organization, type WhatsAppConnection } from "@prisma/clie
 import { hasAssistantAccess, publicBookingUrl } from "./organization";
 import { prisma } from "./prisma";
 import { isRateLimited } from "./rate-limit";
+import { errorSummary, logEvent } from "./log";
 import { removeConnection, trialExpired } from "./whatsapp-access";
 import { todayInZone } from "./time";
 import { GraphError, HUMAN_TAKEOVER_HOURS, decryptSecret, isWhatsAppUserId, issueAgentToken, markReadWithTyping, sendText } from "./whatsapp-cloud";
@@ -62,7 +63,7 @@ export async function handleWebhookPayload(payload: WebhookPayload) {
     }
   }
   const results = await Promise.allSettled(jobs);
-  for (const result of results) if (result.status === "rejected") console.error("[whatsapp] error procesando mensaje", result.reason);
+  for (const result of results) if (result.status === "rejected") logEvent("error", "whatsapp_message_failed", { detail: errorSummary(result.reason) });
 }
 
 function messageText(message: WaMessage) {
@@ -88,7 +89,7 @@ async function saveMessage(conversationId: string, waMessageId: string, directio
 async function handleIncoming(phoneNumberId: string, customer: string, message: WaMessage, customerName: string) {
   const connection = await findConnection(phoneNumberId);
   if (!connection || connection.status === "disconnected") {
-    console.log(`[whatsapp] mensaje ignorado: número ${phoneNumberId} ${connection ? "desconectado" : "no registrado en la plataforma"}`);
+    logEvent("info", "whatsapp_message_ignored", { phoneNumberId, reason: connection ? "disconnected" : "unknown_number" });
     return;
   }
   // La prueba gratis terminó sin pagar: el número se desconecta de la plataforma (además de la tarea diaria).
@@ -200,12 +201,12 @@ export async function callAgent({ organization, conversationId, customerPhone, c
     const data = await response.json().catch(() => null) as { reply?: unknown } | null;
     const text = typeof data?.reply === "string" ? data.reply.trim() : "";
     if (!response.ok || !text) {
-      console.error("[whatsapp] n8n respondió sin texto", response.status);
+      logEvent("error", "agent_empty_reply", { status: response.status });
       return fallback;
     }
     return text;
   } catch (error) {
-    console.error("[whatsapp] no se pudo contactar a n8n", error);
+    logEvent("error", "agent_unreachable", { detail: errorSummary(error) });
     return fallback;
   }
 }

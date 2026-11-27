@@ -1,3 +1,4 @@
+import { errorSummary, logEvent } from "./log";
 import { prisma } from "./prisma";
 import { phonesMatch } from "./booking";
 import { formatLongDate, formatMoney, formatTime } from "./time";
@@ -24,10 +25,10 @@ export async function sendEmail({ to, subject, html, replyTo }: { to: string; su
       body: JSON.stringify({ from: process.env.EMAIL_FROM || "Agenda <onboarding@resend.dev>", to: [to], subject, html, ...(replyTo ? { reply_to: replyTo } : {}) }),
       signal: AbortSignal.timeout(8000)
     });
-    if (!response.ok) console.error("Resend:", response.status, await response.text());
+    if (!response.ok) logEvent("error", "email_failed", { status: response.status, detail: (await response.text()).slice(0, 200) });
     return response.ok;
   } catch (error) {
-    console.error("No se pudo enviar el correo:", error);
+    logEvent("error", "email_failed", { detail: errorSummary(error) });
     return false;
   }
 }
