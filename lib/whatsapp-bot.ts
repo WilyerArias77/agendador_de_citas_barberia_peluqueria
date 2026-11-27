@@ -43,8 +43,6 @@ export async function handleWebhookPayload(payload: WebhookPayload) {
     for (const change of entry.changes ?? []) {
       const value = change.value;
       const phoneNumberId = value?.metadata?.phone_number_id;
-      // Diagnóstico sin datos personales: qué tipo de aviso llegó y para qué número.
-      console.log(`[whatsapp] webhook field=${change.field} phone=${phoneNumberId ?? "-"} messages=${value?.messages?.length ?? 0} echoes=${value?.message_echoes?.length ?? 0}`);
       if (!value || !phoneNumberId) continue;
       if (change.field === "messages") {
         for (const message of value.messages ?? []) {
